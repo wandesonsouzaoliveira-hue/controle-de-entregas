@@ -78,5 +78,6 @@ function edit(id){const n=notes.find(x=>x.id===id);if(!n)return;editing=id;$("co
 function removeNote(id){if(!confirm("Apagar esta anotação?"))return;notes=notes.filter(n=>n.id!==id);persist();render()}
 function resetForm(){editing=null;$("noteForm").reset();$("day").value=today;setType("Lembrete");$("saveBtn").textContent="Salvar";$("cancelBtn").classList.add("hidden")}
 $("cancelBtn").onclick=resetForm;$("search").addEventListener("input",render);render();
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))}
 </script>
 </body></html>
