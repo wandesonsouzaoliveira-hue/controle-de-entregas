@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#15191d"><meta name="description" content="Pensamentos, planos e lembretes do seu dia.">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml">
+<title>Meu Dia</title>
+<style>
+:root{color-scheme:dark;--bg:#15191d;--panel:#1e2329;--line:#343b44;--muted:#a4adb8;--green:#70c8ae;--ink:#eef2f4}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px Arial,sans-serif}
+main{max-width:680px;margin:0 auto;padding:22px 16px 40px}
+h1{font-size:27px;margin:0 0 6px}.datehead{color:#aeb8c2;font-size:14px;margin-bottom:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:14px;margin-bottom:20px}
+textarea,input{width:100%;background:#15191d;color:var(--ink);border:1px solid var(--line);border-radius:11px;padding:13px;font:15px Arial;outline:none}
+textarea{height:80px;resize:vertical}input:focus,textarea:focus{border-color:var(--green)}
+.types,.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+button{border:1px solid var(--line);background:#191e23;color:var(--ink);padding:10px 14px;border-radius:24px;font:14px Arial;cursor:pointer}
+button.active{border-color:var(--green);background:#213a34;color:#fff}
+.type.active{background:#213a34;border-color:var(--green)}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0}
+label{display:grid;gap:6px;color:var(--muted);font-size:13px}
+.save{width:100%;border:0;background:var(--green);color:#101b18;border-radius:28px;padding:15px;font-weight:bold;font-size:15px}
+.tabs{margin:0 0 4px}.tabs button{padding:10px 15px}
+.search{margin:0 0 24px}
+h3{font-size:15px;color:var(--muted);margin:0 0 10px}
+.note{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:15px;margin:10px 0}
+.noteText{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.4}
+.meta{font-size:13px;color:#aeb8c2;margin:5px 0 10px}
+.actions{display:flex;gap:7px}.actions button{font-size:12px;padding:6px 11px}
+.empty{color:var(--muted);padding:18px 4px}.hidden{display:none!important}
+#message{font-size:13px;color:var(--green);margin:8px 2px}
+@media(max-width:430px){main{padding:18px 12px}.fields{grid-template-columns:1fr 1fr}.panel{padding:12px}}
+</style></head><body><style>body:before{content:none!important}header,.site-header,.navbar,.topbar{display:none!important}</style><main>
+<h1>Meu Dia</h1><div class="datehead" id="todayLabel"></div>
+<section class="panel">
+<form id="noteForm">
+<textarea id="content" placeholder="O que você está pensando?" required></textarea>
+<div class="types" aria-label="Tipo de anotação">
+<button type="button" class="type" data-type="Pensamento">💭 Pensamento</button>
+<button type="button" class="type" data-type="Plano">📋 Plano</button>
+<button type="button" class="type active" data-type="Lembrete">⏰ Lembrete</button>
+</div>
+<div class="fields"><label>Dia<input id="day" type="date" required></label><label>Hora<input id="time" type="time"></label></div>
+<button class="save" id="saveBtn">Salvar</button>
+<button type="button" id="cancelBtn" class="hidden" style="width:100%;margin-top:8px">Cancelar edição</button>
+<div id="message" role="status"></div>
+</form></section>
+<nav class="tabs"><button class="active" data-tab="today">Hoje</button><button data-tab="upcoming">Próximos</button><button data-tab="diary">Diário</button></nav>
+<input class="search" id="search" placeholder="Buscar nas anotações">
+<section><h3 id="listTitle">Anotado hoje</h3><div id="notes"></div></section>
+<p style="font-size:12px;color:#7f8994;margin-top:28px">Suas anotações ficam salvas neste navegador e neste aparelho.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id),KEY="meuDiaAnotacoes_v1";
+const localISO=d=>{const x=new Date(d.getTime()-d.getTimezoneOffset()*60000);return x.toISOString().slice(0,10)};
+const today=localISO(new Date());$("day").value=today;
+$("todayLabel").textContent=new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"});
+let notes=read(),type="Lembrete",editing=null,tab="today";
+function read(){try{return JSON.parse(localStorage.getItem(KEY)||"[]")}catch{return []}}
+function persist(){localStorage.setItem(KEY,JSON.stringify(notes))}
+function setType(t){type=t;document.querySelectorAll(".type").forEach(b=>b.classList.toggle("active",b.dataset.type===t))}
+document.querySelectorAll(".type").forEach(b=>b.addEventListener("click",()=>setType(b.dataset.type)));
+document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{tab=b.dataset.tab;document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));render()}));
+function dateTime(n){const d=n.day?new Date(n.day+"T00:00:00").toLocaleDateString("pt-BR"):"";return d+(n.time?" às "+n.time:"")}
+function render(){
+ const q=$("search").value.trim().toLocaleLowerCase("pt-BR");
+ let list=notes.filter(n=>(!q||(n.content+" "+n.type).toLocaleLowerCase("pt-BR").includes(q)));
+ if(tab==="today")list=list.filter(n=>n.day===today);
+ if(tab==="upcoming")list=list.filter(n=>n.day>today||(n.day===today&&n.time&&n.time>=new Date().toTimeString().slice(0,5)));
+ list.sort((a,b)=>(tab==="upcoming"?1:-1)*((a.day+" "+(a.time||"")).localeCompare(b.day+" "+(b.time||""))));
+ $("listTitle").textContent=tab==="today"?"Anotado hoje":tab==="upcoming"?"Próximos lembretes e planos":"Diário";
+ $("notes").innerHTML=list.length?list.map(n=>'<article class="note"><div class="noteText">'+escapeHTML(n.content)+'</div><div class="meta">'+icon(n.type)+' '+n.type+(n.day?" · "+dateTime(n):"")+'</div><div class="actions"><button data-edit="'+n.id+'">Editar</button><button data-delete="'+n.id+'">Apagar</button></div></article>').join(""):'<div class="empty">Nenhuma anotação encontrada.</div>';
+ document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>edit(b.dataset.edit));
+ document.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>removeNote(b.dataset.delete));
+}
+function icon(t){return t==="Pensamento"?"💭":t==="Plano"?"📋":"⏰"}
+function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+$("noteForm").addEventListener("submit",e=>{e.preventDefault();const item={id:editing||String(Date.now()),content:$("content").value.trim(),type,day:$("day").value,time:$("time").value};if(!item.content)return;if(editing){notes=notes.map(n=>n.id===editing?item:n)}else notes.push(item);persist();resetForm();$("message").textContent="Anotação salva!";render()});
+function edit(id){const n=notes.find(x=>x.id===id);if(!n)return;editing=id;$("content").value=n.content;$("day").value=n.day||today;$("time").value=n.time||"";setType(n.type);$("saveBtn").textContent="Salvar alterações";$("cancelBtn").classList.remove("hidden");window.scrollTo({top:0,behavior:"smooth"})}
+function removeNote(id){if(!confirm("Apagar esta anotação?"))return;notes=notes.filter(n=>n.id!==id);persist();render()}
+function resetForm(){editing=null;$("noteForm").reset();$("day").value=today;setType("Lembrete");$("saveBtn").textContent="Salvar";$("cancelBtn").classList.add("hidden")}
+$("cancelBtn").onclick=resetForm;$("search").addEventListener("input",render);render();
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))}
+</script>
+</body></html>
