@@ -3,7 +3,7 @@
   "short_name": "Gastos da Moto",
   "description": "Controle de despesas da sua moto",
   "lang": "pt-BR",
-  "start_url": "./moto.html",
+  "start_url": "./moto.html?app=gastos-moto",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f3f6fb",
@@ -15,5 +15,6 @@
       "type": "image/svg+xml",
       "purpose": "any maskable"
     }
-  ]
+  ],
+  "id": "/controle-de-entregas/gastos-moto-app"
 }
