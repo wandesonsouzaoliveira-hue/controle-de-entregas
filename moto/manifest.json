@@ -1,0 +1,13 @@
+{
+  "id": "./",
+  "name": "Controle de Gastos da Moto",
+  "short_name": "Gastos da Moto",
+  "description": "Aplicativo independente para controle de gastos da moto",
+  "lang": "pt-BR",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f6fb",
+  "theme_color": "#172b4d",
+  "icons": [{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
