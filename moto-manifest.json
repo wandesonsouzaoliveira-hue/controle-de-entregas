@@ -1,0 +1,19 @@
+{
+  "name": "Controle de Gastos da Moto",
+  "short_name": "Gastos da Moto",
+  "description": "Controle de despesas da sua moto",
+  "lang": "pt-BR",
+  "start_url": "./moto.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f6fb",
+  "theme_color": "#172b4d",
+  "icons": [
+    {
+      "src": "moto-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
