@@ -1,0 +1,17 @@
+{
+  "name": "Controle de Vendas - Óticas Wanny",
+  "short_name": "Vendas Wanny",
+  "start_url": "./vendas.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f1f8",
+  "theme_color": "#542879",
+  "icons": [
+    {
+      "src": "./vendas-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
