@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#542879"><link rel="manifest" href="./vendas-manifest.json"><title>Controle de Vendas - Óticas Wanny</title>
+<style>
+:root{--p:#542879;--bg:#f5f1f8;--line:#ddd3e7}*{box-sizing:border-box}body{margin:0;background:var(--bg);font:16px Arial,sans-serif;color:#241b2c}header{background:var(--p);color:white;padding:22px 16px;text-align:center}header h1{font-size:22px;margin:0 0 5px}main{max-width:900px;margin:auto;padding:14px}.card{background:white;border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0;box-shadow:0 2px 8px #32144a10}h2{font-size:19px;margin:0 0 14px;color:var(--p)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}label{display:block;font-weight:600;font-size:13px;margin-bottom:5px}input,select,textarea{width:100%;padding:12px;border:1px solid #cfc4d8;border-radius:9px;font:16px Arial;background:white}textarea{min-height:70px}.field{min-width:0}.wide{grid-column:1/-1}.btn{border:0;border-radius:9px;padding:12px 15px;background:var(--p);color:white;font-weight:700;font-size:15px;cursor:pointer}.secondary{background:#eee6f4;color:#43235e}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.row .btn{flex:1}.hint{font-size:13px;color:#62586a}.result{padding:10px;border-radius:8px;background:#f0eaf5;margin-top:10px}.hidden{display:none}.sale{border-top:1px solid var(--line);padding:12px 0}.sale strong{color:var(--p)}footer{text-align:center;color:#6b6170;padding:20px;font-size:13px}
+</style></head><body><header><h1>CONTROLE DE VENDAS</h1><div>ÓTICAS WANNY</div></header><main>
+<section class="card"><h2>🔎 Localizar ordem de serviço</h2><div class="grid"><div class="field"><label for="lookupOS">Número da OS</label><input id="lookupOS" placeholder="Ex.: 5W0740"></div></div><div class="row"><button class="btn" id="scanBtn">📷 Ler código de barras</button><button class="btn secondary" id="findBtn">Buscar OS</button></div><video id="camera" class="hidden" playsinline style="width:100%;max-height:260px;margin-top:12px;border-radius:10px"></video><div id="scanMsg" class="hint"></div><div id="lookupMsg" class="result hidden"></div><p class="hint">A leitura identifica o número da OS. Os dados aparecem quando essa OS já estiver cadastrada neste aplicativo.</p></section>
+<form id="saleForm" class="card"><h2>📝 Cadastro da venda / ordem de serviço</h2><input type="hidden" id="recordId"><div class="grid">
+<div class="field"><label for="os">Número da OS *</label><input id="os" required placeholder="Leia ou digite o código"></div>
+<div class="field"><label for="inicio">Data de início *</label><input id="inicio" type="date" required></div>
+<div class="field"><label for="previsao">Previsão de entrega</label><input id="previsao" type="date"></div>
+<div class="field"><label for="cliente">Cliente</label><input id="cliente"></div>
+<div class="field"><label for="cpf">CPF</label><input id="cpf"></div>
+<div class="field"><label for="telefone">Telefone</label><input id="telefone"></div>
+<div class="field"><label for="email">E-mail</label><input id="email" type="email"></div>
+<div class="field"><label for="loja">Loja</label><input id="loja" placeholder="Ex.: 05 - Iguatemi"></div>
+<div class="field"><label for="balconista">Balconista</label><input id="balconista"></div>
+<div class="field"><label for="dataEntrega">Data de entrega realizada</label><input id="dataEntrega" type="date"></div>
+<div class="field"><label for="endereco">Endereço</label><input id="endereco"></div>
+<div class="field"><label for="armacao">Armação / óculos</label><input id="armacao"></div>
+<div class="field"><label for="lentes">Lentes</label><input id="lentes"></div>
+<div class="field"><label for="tipoLente">Tipo de lente</label><input id="tipoLente"></div>
+<div class="field"><label for="tratamento">Tratamento</label><input id="tratamento"></div>
+<div class="field"><label for="cor">Cor</label><input id="cor"></div>
+<div class="field"><label for="modelo">Modelo</label><input id="modelo"></div>
+<div class="field"><label for="longe">Grau longe</label><input id="longe"></div>
+<div class="field"><label for="perto">Grau perto</label><input id="perto"></div>
+<div class="field"><label for="altura">Altura</label><input id="altura"></div>
+<div class="field"><label for="adicao">Adição</label><input id="adicao"></div>
+<div class="field"><label for="dp">D.P.</label><input id="dp"></div>
+<div class="field"><label for="montagem">Montagem</label><input id="montagem"></div>
+<div class="field"><label for="total">Total (R$)</label><input id="total" type="number" min="0" step="0.01"></div>
+<div class="field"><label for="sinal">Sinal (R$)</label><input id="sinal" type="number" min="0" step="0.01"></div>
+<div class="field"><label for="saldo">Saldo (R$)</label><input id="saldo" type="number" readonly></div>
+<div class="field wide"><label for="observacoes">Observações</label><textarea id="observacoes"></textarea></div>
+</div><div class="row"><button class="btn" type="submit">Salvar cadastro</button><button class="btn secondary" type="button" id="newBtn">Novo cadastro</button></div><div id="formMsg" class="hint" role="status"></div></form>
+<section class="card"><h2>📋 Vendas cadastradas</h2><div class="field"><label for="filter">Pesquisar por OS ou cliente</label><input id="filter" placeholder="Digite para filtrar"></div><div id="salesList"></div></section>
+<section class="card"><h2>💾 Backup</h2><p class="hint">Nesta primeira versão, os cadastros ficam salvos neste aparelho. Exporte backups regularmente para não perder os dados.</p><div class="row"><button class="btn secondary" id="exportBtn">Exportar backup</button><button class="btn secondary" id="importBtn">Importar backup</button><input id="fileInput" type="file" accept="application/json" class="hidden"></div></section>
+</main><footer>Óticas Wanny • Controle de Vendas</footer>
+<script>
+const $=id=>document.getElementById(id),KEY='oticasWannyVendas_v1';let sales=JSON.parse(localStorage.getItem(KEY)||'[]'),stream=null,detector=null,scanLoop=false;
+const fields=['os','inicio','previsao','cliente','cpf','telefone','email','loja','balconista','dataEntrega','endereco','armacao','lentes','tipoLente','tratamento','cor','modelo','longe','perto','altura','adicao','dp','montagem','total','sinal','saldo','observacoes'];
+function persist(){localStorage.setItem(KEY,JSON.stringify(sales));render()}
+function cleanOS(v){return String(v||'').trim().toUpperCase()}
+function fill(s){fields.forEach(k=>$(k).value=s[k]??'');$('recordId').value=s.os||'';calcSaldo()}
+function blank(){ $('saleForm').reset();$('recordId').value='';$('inicio').value=new Date().toISOString().slice(0,10);$('formMsg').textContent='';calcSaldo()}
+function calcSaldo(){let t=Number($('total').value)||0,si=Number($('sinal').value)||0;$('saldo').value=Math.max(0,t-si).toFixed(2)}
+function findOS(v){let os=cleanOS(v),s=sales.find(x=>cleanOS(x.os)===os);$('lookupMsg').classList.remove('hidden');if(s){fill(s);$('lookupMsg').textContent='OS encontrada! Dados carregados para consulta ou edição.'}else{$('os').value=os;$('lookupMsg').textContent=os?'OS não encontrada. Preencha os dados e salve para cadastrá-la.':'Digite ou leia o número da OS.';if(os){blank();$('os').value=os}}}
+$('findBtn').onclick=()=>findOS($('lookupOS').value);$('lookupOS').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();findOS(e.target.value)}});$('total').oninput=calcSaldo;$('sinal').oninput=calcSaldo;$('newBtn').onclick=blank;
+$('saleForm').onsubmit=e=>{e.preventDefault();let obj={};fields.forEach(k=>obj[k]=$(k).value.trim());obj.os=cleanOS(obj.os);if(!obj.os)return;let idx=sales.findIndex(x=>cleanOS(x.os)===obj.os);if(idx>=0){if(!confirm('Essa OS já existe. Deseja atualizar os dados cadastrados?'))return;sales[idx]=obj}else sales.unshift(obj);persist();$('formMsg').textContent='Cadastro salvo com sucesso!';$('lookupOS').value=obj.os};
+function render(){let q=$('filter').value.toLowerCase();let list=sales.filter(s=>(s.os+' '+s.cliente).toLowerCase().includes(q));$('salesList').innerHTML=list.length?list.map(s=>'<div class="sale"><strong>OS '+esc(s.os)+'</strong> — '+esc(s.cliente||'Sem nome')+'<div class="hint">Início: '+esc(s.inicio||'—')+' • Previsão: '+esc(s.previsao||'—')+' • Saldo: R$ '+esc(s.saldo||'0.00')+'</div><div class="row"><button class="btn secondary" onclick="editOS(\''+encodeURIComponent(s.os)+'\')">Abrir / editar</button></div></div>').join(''):'<p class="hint">Nenhuma venda cadastrada.</p>'}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+window.editOS=v=>{let s=sales.find(x=>x.os===decodeURIComponent(v));if(s){fill(s);window.scrollTo({top:$('saleForm').offsetTop-10,behavior:'smooth'})}};
+$('filter').oninput=render;
+$('exportBtn').onclick=()=>{let blob=new Blob([JSON.stringify({app:'Controle de Vendas - Óticas Wanny',version:1,sales},null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='backup-controle-vendas-oticas-wanny.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)};
+$('importBtn').onclick=()=>$('fileInput').click();$('fileInput').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());let arr=Array.isArray(d)?d:d.sales;if(!Array.isArray(arr))throw Error();if(confirm('Importar '+arr.length+' cadastro(s)? Isso substituirá os dados atuais.')){sales=arr;persist();alert('Backup importado.')}}catch{alert('Arquivo de backup inválido.')}e.target.value=''};
+async function stopCamera(){scanLoop=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('camera').classList.add('hidden');$('scanBtn').textContent='📷 Ler código de barras'}
+$('scanBtn').onclick=async()=>{if(stream){stopCamera();return}if(!('BarcodeDetector'in window)){ $('scanMsg').textContent='Este navegador não oferece leitura automática. Digite o número da OS manualmente.';return}try{detector=new BarcodeDetector({formats:['code_128','code_39','codabar','ean_13','ean_8','itf','qr_code']});stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});$('camera').srcObject=stream;$('camera').classList.remove('hidden');await $('camera').play();scanLoop=true;$('scanBtn').textContent='Parar câmera';$('scanMsg').textContent='Aponte a câmera para o código de barras da OS.';const tick=async()=>{if(!scanLoop)return;try{let codes=await detector.detect($('camera'));if(codes.length){let value=codes[0].rawValue; $('os').value=cleanOS(value);$('lookupOS').value=cleanOS(value);stopCamera();findOS(value);$('os').focus();return}}catch{}requestAnimationFrame(tick)};tick()}catch(err){$('scanMsg').textContent='Não foi possível abrir a câmera. Autorize o acesso à câmera nas configurações do navegador.';stopCamera()}};
+if(!('BarcodeDetector'in window))$('scanMsg').textContent='Leitor automático disponível em navegadores compatíveis com BarcodeDetector. Também é possível digitar a OS.';
+blank();render();
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./vendas-sw.js'));
+</script></body></html>
