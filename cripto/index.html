@@ -38,13 +38,18 @@ function safeDate(v){if(!v)return "Data não informada";const d=new Date(v);retu
 async function loadCoins(){
  const host=$("#coins");
  try{
-  const data=await Promise.all(COINS.map(async c=>{const r=await fetch("https://api.coinpaprika.com/v1/tickers/"+c[0]+"?quotes=USD,BRL",{cache:"no-store"});if(!r.ok)throw Error("Falha ao consultar cotações");return {meta:c,data:await r.json()};}));
-  host.innerHTML=data.map(({meta:c,data:d})=>{const q=d.quotes?.BRL||d.quotes?.USD;const curr=d.quotes?.BRL?"BRL":"USD";const pct=q?.percent_change_24h;return '<article class="coin"><div class="coinhead"><span class="symbol">'+c[2]+'</span><span>'+c[1]+' <small>'+c[2]+'</small></span></div><div class="price">'+(q?.price!=null?money(q.price,curr):"—")+'</div><div class="change '+(pct>=0?"up":"down")+'">'+(pct>=0?"▲ ":"▼ ")+(pct==null?"—":Number(pct).toFixed(2).replace(".",",")+"%")+" <span style="color:var(--muted);font-weight:500">24h</span></div></article>';}).join("");
+  const r=await fetch("https://api.coinpaprika.com/v1/tickers?quotes=BRL,USD",{cache:"no-store"});
+  if(!r.ok)throw Error("Falha ao consultar cotações: HTTP "+r.status);
+  const all=await r.json();
+  const byId=new Map(all.map(d=>[d.id,d]));
+  const cards=COINS.map(c=>({meta:c,data:byId.get(c[0])})).filter(x=>x.data);
+  if(!cards.length)throw Error("A fonte não retornou moedas");
+  host.innerHTML=cards.map(({meta:c,data:d})=>{const q=d.quotes?.BRL||d.quotes?.USD;const curr=d.quotes?.BRL?"BRL":"USD";const pct=q?.percent_change_24h;return '<article class="coin"><div class="coinhead"><span class="symbol">'+c[2]+'</span><span>'+c[1]+' <small>'+c[2]+'</small></span></div><div class="price">'+(q?.price!=null?money(q.price,curr):"—")+'</div><div class="change '+(pct>=0?"up":"down")+'">'+(pct>=0?"▲ ":"▼ ")+(pct==null?"—":Number(pct).toFixed(2).replace(".",",")+"%")+" <span style="color:var(--muted);font-weight:500">24h</span></div></article>';}).join("");
  }catch(e){host.innerHTML='<div class="empty error">Não foi possível carregar as cotações agora. Tente atualizar em instantes.</div>';}
 }
 function renderNews(){
  const term=$("#search").value.trim().toLowerCase();
- const filtered=articles.filter(a=>{const txt=(a.title+" "+(a.description||"")+" "+(a.source||"")+" "+(a.category||"")).toLowerCase();const category=filter==="all"||txt.includes(filter);return category&&(!term||txt.includes(term));});
+ const filtered=articles.filter(a=>{const txt=(a.title+" "+(a.description||"")+" "+(a.source||"")+" "+(a.category||"")).toLowerCase();const category=filter==="all"||(filter==="altcoins"?["solana","altl1","xrp","cardano","bnb","dogecoin","polygon","avalanche"].some(k=>txt.includes(k)):txt.includes(filter));return category&&(!term||txt.includes(term));});
  $("#news").innerHTML=filtered.length?filtered.map(a=>'<article class="news"><div class="meta"><span>'+escapeHtml(a.source||"Notícias Cripto")+'</span><span>'+safeDate(a.pubDate||a.published_at||a.publishedAt||a.date)+'</span></div><h3>'+escapeHtml(a.title||"Notícia sem título")+'</h3><p>'+escapeHtml(stripHtml(a.description||a.summary||"Acesse a fonte para ler os detalhes." )).slice(0,210)+'</p><a href="'+safeUrl(a.link||a.url) +'" target="_blank" rel="noopener noreferrer">Ler notícia ↗</a></article>').join(""):'<div class="empty">Nenhuma notícia encontrada para esta busca.</div>';
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
@@ -52,7 +57,7 @@ function stripHtml(s){const d=document.createElement("div");d.innerHTML=String(s
 function safeUrl(u){try{const x=new URL(u);return x.protocol==="https:"?x.href:"#";}catch{return "#";}}
 async function loadNews(){
  const host=$("#news");if(!articles.length)host.innerHTML='<div class="empty">Buscando notícias…</div>';
- try{const r=await fetch("https://cryptocurrency.cv/api/news?limit=40",{cache:"no-store"});if(!r.ok)throw Error("News unavailable");const data=await r.json();const list=Array.isArray(data)?data:(data.articles||data.items||data.results||data.data||[]);articles=list.map(a=>({title:a.title||a.headline,description:a.description||a.summary||a.content,link:a.link||a.url||a.article_url,source:a.source||a.publisher||a.site,pubDate:a.pubDate||a.published_at||a.publishedAt||a.date,category:a.category||a.tags||""})).filter(a=>a.title&&safeUrl(a.link)!=="#");renderNews();$("#newsnote").textContent="Fonte agregadora de notícias. Publicações e horários são informados pelas fontes originais.";}
+ try{const r=await fetch("https://cryptocurrency.cv/api/news?limit=40&lang=pt",{cache:"no-store"});if(!r.ok)throw Error("News unavailable");const data=await r.json();const list=Array.isArray(data)?data:(data.articles||data.items||data.results||data.data||[]);articles=list.map(a=>({title:a.title||a.headline,description:a.description||a.summary||a.content,link:a.link||a.url||a.article_url,source:a.source||a.publisher||a.site,pubDate:a.pubDate||a.published_at||a.publishedAt||a.date,category:a.category||a.tags||""})).filter(a=>a.title&&safeUrl(a.link)!=="#");renderNews();$("#newsnote").textContent="Fonte agregadora de notícias. Publicações e horários são informados pelas fontes originais.";}
  catch(e){if(!articles.length)host.innerHTML='<div class="empty error">Não foi possível carregar as notícias neste momento. Use “Atualizar” para tentar novamente.</div>';}
 }
 async function refresh(){const b=$("#refresh");b.disabled=true;b.textContent="Atualizando…";await Promise.all([loadCoins(),loadNews()]);$("#updated").textContent="Última consulta: "+new Date().toLocaleTimeString("pt-BR");b.disabled=false;b.textContent="↻ Atualizar";}
