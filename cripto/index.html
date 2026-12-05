@@ -40,7 +40,7 @@ async function loadCoins(){
  try{
   const ids=COINS.map(coin=>coin[0]).join(",");
   const endpoint="https://api.coingecko.com/api/v3/coins/markets?vs_currency=brl&ids="+encodeURIComponent(ids)+"&price_change_percentage=24h";
-  const response=await fetch("https://proxy.cors.dev/"+endpoint,{cache:"no-store",credentials:"omit"});
+  const response=await fetch(endpoint,{cache:"no-store"});
   if(!response.ok)throw Error("HTTP "+response.status);
   const data=await response.json();
   if(!Array.isArray(data))throw Error("Resposta inválida da fonte");
