@@ -54,10 +54,10 @@ function renderNews(){
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function stripHtml(s){const d=document.createElement("div");d.innerHTML=String(s);return d.textContent||d.innerText||"";}
-function safeUrl(u){try{const x=new URL(u);return x.protocol==="https:"?x.href:"#";}catch{return "#";}}
+function safeUrl(u){try{const x=new URL(u);return (x.protocol==="https:"||x.protocol==="http:")?x.href:"#";}catch{return "#";}}
 async function loadNews(){
  const host=$("#news");if(!articles.length)host.innerHTML='<div class="empty">Buscando notícias…</div>';
- try{const r=await fetch("https://cryptocurrency.cv/api/news?limit=40",{cache:"no-store"});if(!r.ok)throw Error("News unavailable: HTTP "+r.status);const data=await r.json();const list=Array.isArray(data)?data:(data.articles||data.items||data.results||data.data||[]);articles=list.map(a=>({title:a.title||a.headline,description:a.description||a.summary||a.content,link:a.link||a.url||a.article_url,source:a.source||a.publisher||a.site,pubDate:a.pubDate||a.published_at||a.publishedAt||a.date,category:a.category||a.tags||""})).filter(a=>a.title&&safeUrl(a.link)!=="#");renderNews();$("#newsnote").textContent="Fonte agregadora de notícias. Publicações e horários são informados pelas fontes originais.";}
+ try{const r=await fetch("https://cryptocurrency.cv/api/news?limit=40",{cache:"no-store"});if(!r.ok)throw Error("News unavailable: HTTP "+r.status);const data=await r.json();const list=Array.isArray(data)?data:(data.articles||data.items||data.results||data.data||[]);articles=list.map(a=>({title:a.title||a.headline,description:a.description||a.summary||a.content,link:a.link||a.url||a.article_url||a.originalUrl||a.guid,source:a.source||a.publisher||a.site,pubDate:a.pubDate||a.published_at||a.publishedAt||a.date,category:a.category||a.tags||""})).filter(a=>a.title);renderNews();$("#newsnote").textContent="Fonte agregadora de notícias. Publicações e horários são informados pelas fontes originais.";}
  catch(e){if(!articles.length)host.innerHTML='<div class="empty error">Não foi possível carregar as notícias neste momento. Use “Atualizar” para tentar novamente.</div>';}
 }
 async function refresh(){const b=$("#refresh");b.disabled=true;b.textContent="Atualizando…";await Promise.all([loadCoins(),loadNews()]);$("#updated").textContent="Última consulta: "+new Date().toLocaleTimeString("pt-BR");b.disabled=false;b.textContent="↻ Atualizar";}
