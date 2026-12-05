@@ -32,7 +32,7 @@ footer{border-top:1px solid var(--line);padding:18px;color:var(--muted);font-siz
 <footer>NOTÍCIAS CRIPTO – WANDESON · Informação de mercado, não recomendação de investimento.</footer>
 <script>
 const $=s=>document.querySelector(s);let articles=[];let filter="all";
-const money=(n,currency)=>new Intl.NumberFormat("pt-BR",{style:"currency",currency,maximumFractionDigits:currency==="BRL"?2:2}).format(n);
+const money=(n,currency="USD",digits=2)=>new Intl.NumberFormat("pt-BR",{style:"currency",currency,minimumFractionDigits:2,maximumFractionDigits:digits}).format(n);
 function safeDate(v){if(!v)return "Data não informada";const d=new Date(v);return isNaN(d)?"Data não informada":d.toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"});}
 async function loadCoins(){
  const host=$("#coins");
@@ -42,24 +42,19 @@ async function loadCoins(){
   const result=await response.json();
   const coins=result.data;
   if(!Array.isArray(coins)||coins.length===0)throw Error("A fonte não retornou moedas");
-  let rate=null;
-  try{
-   const fx=await fetch("https://api.frankfurter.dev/v1/latest?base=USD&symbols=BRL",{cache:"no-store"});
-   if(fx.ok){const fxData=await fx.json();rate=Number(fxData.rates?.BRL)||null;}
-  }catch(fxError){console.warn("Câmbio BRL indisponível; exibindo USD.",fxError);}
-  const currency=rate?"BRL":"USD";
+  const currency="USD";
   const compact=new Intl.NumberFormat("pt-BR",{notation:"compact",maximumFractionDigits:2});
   host.innerHTML=coins.map((d,index)=>{
    const usd=Number(d.price_usd);
    const marketUsd=Number(d.market_cap_usd);
-   const price=Number.isFinite(usd)?money(rate?usd*rate:usd,currency):"—";
-   const market=Number.isFinite(marketUsd)?money(rate?marketUsd*rate:marketUsd,currency):"—";
+   const price=Number.isFinite(usd)?money(usd,currency,Math.abs(usd)<1?8:2):"—";
+   const market=Number.isFinite(marketUsd)?money(marketUsd,currency,2):"—";
    const pct=Number(d.percent_change_24h);
    const hasPct=Number.isFinite(pct);
    const change=hasPct?pct.toFixed(2).replace(".",",")+"%":"—";
    return '<article class="coin"><div class="coinhead"><span class="symbol">#'+(d.rank||index+1)+'</span><span>'+escapeHtml(d.name||"Criptomoeda")+' <small>'+escapeHtml(String(d.symbol||"").toUpperCase())+'</small></span></div><div class="price">'+price+'</div><div class="change '+(!hasPct?"":pct>=0?"up":"down")+'">'+(!hasPct?"":pct>=0?"▲ ":"▼ ")+change+' <span style="color:var(--muted);font-weight:500">24h</span></div><div class="note">Valor de mercado: '+market+'</div></article>';
   }).join("");
-  $("#coinsnote").textContent=coins.length+" moedas · ranking por valor de mercado · "+(rate?"preços convertidos para reais; câmbio de referência diário.":"preços em dólar; conversão para reais indisponível.");
+  $("#coinsnote").textContent=coins.length+" moedas · ranking por valor de mercado · "+"preços e valor de mercado em dólar americano (USD).";
  }catch(error){
   console.error("Falha ao carregar cotações CoinLore:",error);
   host.innerHTML='<div class="empty error">Não foi possível carregar as 100 cotações. Tente novamente mais tarde.</div>';
