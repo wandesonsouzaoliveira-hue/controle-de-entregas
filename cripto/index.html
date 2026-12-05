@@ -33,6 +33,7 @@ footer{border-top:1px solid var(--line);padding:18px;color:var(--muted);font-siz
 <script>
 const $=s=>document.querySelector(s);let articles=[];let filter="all";
 const money=(n,currency="USD",digits=2)=>new Intl.NumberFormat("pt-BR",{style:"currency",currency,minimumFractionDigits:2,maximumFractionDigits:digits}).format(n);
+const usdt=n=>"USDT "+new Intl.NumberFormat("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:Math.abs(n)<1?8:2}).format(n);
 function safeDate(v){if(!v)return "Data não informada";const d=new Date(v);return isNaN(d)?"Data não informada":d.toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"});}
 async function loadCoins(){
  const host=$("#coins");
@@ -42,22 +43,25 @@ async function loadCoins(){
   const result=await response.json();
   const coins=result.data;
   if(!Array.isArray(coins)||coins.length===0)throw Error("A fonte não retornou moedas");
-  const currency="USD";
-  const compact=new Intl.NumberFormat("pt-BR",{notation:"compact",maximumFractionDigits:2});
+  const marketResponse=await fetch("https://api.binance.com/api/v3/ticker/24hr",{cache:"no-store"});
+  if(!marketResponse.ok)throw Error("Binance HTTP "+marketResponse.status);
+  const marketData=await marketResponse.json();
+  const usdtPairs=new Map(marketData.filter(t=>t.symbol.endsWith("USDT")).map(t=>[t.symbol.slice(0,-4),t]));
   host.innerHTML=coins.map((d,index)=>{
-   const usd=Number(d.price_usd);
-   const marketUsd=Number(d.market_cap_usd);
-   const price=Number.isFinite(usd)?money(usd,currency,Math.abs(usd)<1?8:2):"—";
-   const market=Number.isFinite(marketUsd)?money(marketUsd,currency,2):"—";
-   const pct=Number(d.percent_change_24h);
+   const pair=usdtPairs.get(String(d.symbol||"").toUpperCase());
+   const price=pair?usdt(Number(pair.lastPrice)):"Par USDT indisponível";
+   const pct=pair?Number(pair.priceChangePercent):NaN;
    const hasPct=Number.isFinite(pct);
    const change=hasPct?pct.toFixed(2).replace(".",",")+"%":"—";
+   const marketUsd=Number(d.market_cap_usd);
+   const market=Number.isFinite(marketUsd)?money(marketUsd,"USD",2):"—";
    return '<article class="coin"><div class="coinhead"><span class="symbol">#'+(d.rank||index+1)+'</span><span>'+escapeHtml(d.name||"Criptomoeda")+' <small>'+escapeHtml(String(d.symbol||"").toUpperCase())+'</small></span></div><div class="price">'+price+'</div><div class="change '+(!hasPct?"":pct>=0?"up":"down")+'">'+(!hasPct?"":pct>=0?"▲ ":"▼ ")+change+' <span style="color:var(--muted);font-weight:500">24h</span></div><div class="note">Valor de mercado: '+market+'</div></article>';
   }).join("");
-  $("#coinsnote").textContent=coins.length+" moedas · ranking por valor de mercado · "+"preços e valor de mercado em dólar americano (USD).";
+  const available=coins.filter(d=>usdtPairs.has(String(d.symbol||"").toUpperCase())).length;
+  $("#coinsnote").textContent=coins.length+" moedas no ranking · "+available+" com par USDT na Binance · preços e variação de 24h da Binance. Valor de mercado em USD.";
  }catch(error){
-  console.error("Falha ao carregar cotações CoinLore:",error);
-  host.innerHTML='<div class="empty error">Não foi possível carregar as 100 cotações. Tente novamente mais tarde.</div>';
+  console.error("Falha ao carregar cotações USDT:",error);
+  host.innerHTML='<div class="empty error">Não foi possível carregar as cotações USDT agora. Tente novamente mais tarde.</div>';
  }
 }
 function renderNews(){
