@@ -26,30 +26,30 @@ footer{border-top:1px solid var(--line);padding:18px;color:var(--muted);font-siz
 <header><div class="top"><div class="brand"><img src="./icon.svg" alt=""><div><h1>NOTÍCIAS CRIPTO</h1><p>WANDESON · Mercado de criptomoedas</p></div></div><button id="refresh">↻ Atualizar</button></div></header>
 <main>
 <div class="status"><span><span class="live">ACOMPANHAMENTO DO MERCADO</span></span><span id="updated">Carregando dados…</span></div>
-<section><h2>📊 Cotações das principais criptomoedas</h2><div id="coins" class="grid"><div class="empty">Buscando cotações…</div></div><p class="note">Cotações: Powered by CoinPaprika. Os dados podem ter atraso de até 10 minutos conforme a atualização da fonte.</p></section>
+<section><h2>📊 Cotações das principais criptomoedas</h2><div id="coins" class="grid"><div class="empty">Buscando cotações…</div></div><p class="note">Cotações: Powered by CoinGecko. Os dados podem ter atraso de até 10 minutos conforme a atualização da fonte.</p></section>
 <section><h2>📰 Últimas notícias</h2><div class="controls"><div class="tabs" id="tabs"><button class="tab active" data-filter="all">Todas</button><button class="tab" data-filter="bitcoin">Bitcoin</button><button class="tab" data-filter="ethereum">Ethereum</button><button class="tab" data-filter="altcoins">Altcoins</button><button class="tab" data-filter="defi">DeFi</button></div><input class="search" id="search" placeholder="Buscar notícia ou moeda…"></div><div id="news" class="newslist"><div class="empty">Carregando notícias…</div></div><p class="note" id="newsnote">As notícias são reunidas de publicações especializadas. Clique em “Ler notícia” para acessar a fonte original.</p></section>
 </main>
 <footer>NOTÍCIAS CRIPTO – WANDESON · Informação de mercado, não recomendação de investimento.</footer>
 <script>
-const COINS=[["btc-bitcoin","Bitcoin","BTC"],["eth-ethereum","Ethereum","ETH"],["bnb-binance-coin","BNB","BNB"],["sol-solana","Solana","SOL"],["xrp-xrp","XRP","XRP"],["ada-cardano","Cardano","ADA"],["doge-dogecoin","Dogecoin","DOGE"],["usdt-tether","Tether","USDT"]];
+const COINS=[["bitcoin","Bitcoin","BTC"],["ethereum","Ethereum","ETH"],["binancecoin","BNB","BNB"],["solana","Solana","SOL"],["ripple","XRP","XRP"],["cardano","Cardano","ADA"],["dogecoin","Dogecoin","DOGE"],["tether","Tether","USDT"]];
 const $=s=>document.querySelector(s);let articles=[];let filter="all";
 const money=(n,currency)=>new Intl.NumberFormat("pt-BR",{style:"currency",currency,maximumFractionDigits:currency==="BRL"?2:2}).format(n);
 function safeDate(v){if(!v)return "Data não informada";const d=new Date(v);return isNaN(d)?"Data não informada":d.toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"});}
 async function loadCoins(){
  const host=$("#coins");
  try{
-  const response=await fetch("https://proxy.cors.dev/https://api.coinpaprika.com/v1/tickers?quotes=BRL",{cache:"no-store",credentials:"omit"});
+  const ids=COINS.map(coin=>coin[0]).join(",");
+  const endpoint="https://api.coingecko.com/api/v3/coins/markets?vs_currency=brl&ids="+encodeURIComponent(ids)+"&price_change_percentage=24h";
+  const response=await fetch("https://proxy.cors.dev/"+endpoint,{cache:"no-store",credentials:"omit"});
   if(!response.ok)throw Error("HTTP "+response.status);
   const data=await response.json();
   if(!Array.isArray(data))throw Error("Resposta inválida da fonte");
   const byId=new Map(data.map(item=>[item.id,item]));
   const cards=COINS.map(coin=>({meta:coin,data:byId.get(coin[0])})).filter(item=>item.data);
-  if(!cards.length)throw Error("As moedas não vieram na resposta");
+  if(!cards.length)throw Error("Nenhuma cotação recebida");
   host.innerHTML=cards.map(({meta:c,data:d})=>{
-   const q=d.quotes?.BRL||d.quotes?.USD;
-   const curr=d.quotes?.BRL?"BRL":"USD";
-   const pct=q?.percent_change_24h;
-   return '<article class="coin"><div class="coinhead"><span class="symbol">'+c[2]+'</span><span>'+c[1]+' <small>'+c[2]+'</small></span></div><div class="price">'+(q?.price!=null?money(q.price,curr):"—")+'</div><div class="change '+(pct>=0?"up":"down")+'">'+(pct>=0?"▲ ":"▼ ")+(pct==null?"—":Number(pct).toFixed(2).replace(".",",")+"%")+' <span style="color:var(--muted);font-weight:500">24h</span></div></article>';
+   const pct=d.price_change_percentage_24h;
+   return '<article class="coin"><div class="coinhead"><span class="symbol">'+c[2]+'</span><span>'+c[1]+' <small>'+c[2]+'</small></span></div><div class="price">'+(d.current_price!=null?money(d.current_price,"BRL"):"—")+'</div><div class="change '+(pct>=0?"up":"down")+'">'+(pct>=0?"▲ ":"▼ ")+(pct==null?"—":Number(pct).toFixed(2).replace(".",",")+"%")+' <span style="color:var(--muted);font-weight:500">24h</span></div></article>';
   }).join("");
   if(cards.length<COINS.length)host.insertAdjacentHTML("beforeend",'<div class="empty">Algumas cotações não estão disponíveis neste momento.</div>');
  }catch(error){
