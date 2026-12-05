@@ -33,7 +33,7 @@ form.entry{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:
 <label>E-mail<input id="email" type="email" required autocomplete="email"></label><label>Senha<input id="password" type="password" required autocomplete="current-password" minlength="6"></label>
 <div class="right"><button type="button" class="secondary" id="signup">Criar conta</button><button>Entrar</button></div></form><div id="authMsg" class="msg hidden"></div></section>
 <main id="app" class="hidden"><section class="welcome"><div><span class="eyebrow">PAINEL PRINCIPAL</span><h2>Olá! Bem-vindo ao seu controle.</h2><p>Acompanhe suas entregas, valores e equipe em um só lugar.</p></div><div class="quick-actions no-print"><a class="quick primary" href="#entry"><span class="quick-icon">＋</span><span><b>Nova entrega</b><small>Cadastrar ordem de serviço</small></span></a><a class="quick" href="#report"><span class="quick-icon">▤</span><span><b>Relatórios</b><small>Consultar entregas</small></span></a><a class="quick" href="#summaryPanel"><span class="quick-icon">▥</span><span><b>Faturamento</b><small>Resumo por loja e vendedor</small></span></a><button class="quick" id="pendingOsBtn" type="button" style="text-align:left;font:inherit;cursor:pointer"><span class="quick-icon">⚠</span><span><b>Consultar OS pendentes</b><small>Ordens aguardando número</small></span></button></div></section><div class="right no-print"><span class="muted" id="who"></span><button class="secondary" id="logout">Sair</button></div>
-<div class="right no-print" style="margin:10px 0"><button class="secondary" id="toggleValues" type="button">OCULTAR VALORES</button></div>
+<div class="right no-print" style="margin:10px 0;flex-wrap:wrap"><button class="secondary" id="backupJson" type="button">BAIXAR BACKUP (JSON)</button><button class="secondary" id="toggleValues" type="button">OCULTAR VALORES</button></div>
 <section class="stats" aria-label="Indicadores gerais"><div class="card"><div class="muted">Total de serviços</div><div class="num" id="count">0</div></div><div class="card"><div class="muted">Valor total</div><div class="num green" id="total">R$ 0,00</div></div><div class="card"><div class="muted">Vendedores</div><div class="num" id="sellers">0</div></div></section>
 <section class="panel" id="entry" style="margin-top:14px"><h3>Adicionar ordem de serviço</h3><form id="form" class="entry">
 <label>Data<input id="date" type="date" required></label><label>Loja<input id="store" required></label><label>Vendedor<input id="seller" required></label><label>Ordem de serviço<input id="order" required></label>
@@ -47,6 +47,27 @@ const SUPABASE_PUBLISHABLE_KEY="sb_publishable_NbjxeTRyI-rpQ4BA59KUug_U8VV63cg";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 let records=[],liveChannel=null;const $=id=>document.getElementById(id);
 let valuesAreHidden=false;
+$("backupJson").addEventListener("click",()=>{
+ const button=$("backupJson");
+ button.disabled=true;button.textContent="Preparando backup...";
+ try{
+  const payload={
+   aplicativo:"CONTROLE DE ENTREGAS — WANDESON EXPRESS",
+   tipo:"backup_json",
+   exportado_em:new Date().toISOString(),
+   quantidade_registros:records.length,
+   registros:records
+  };
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json;charset=utf-8"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;
+  a.download="backup_entregas_wandeson_express_"+new Date().toISOString().slice(0,10)+".json";
+  document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+  msg("appMsg","Backup JSON baixado com sucesso! Registros incluídos: "+records.length+". Os dados originais continuam salvos no Supabase.");
+ }catch(error){msg("appMsg","Não foi possível baixar o backup: "+error.message);}
+ finally{button.disabled=false;button.textContent="BAIXAR BACKUP (JSON)";}
+});
 $("toggleValues").addEventListener("click",()=>{
  valuesAreHidden=!valuesAreHidden;
  document.body.classList.toggle("values-hidden",valuesAreHidden);
