@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<meta name="description" content="Notícias e cotações de criptomoedas atualizadas automaticamente.">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<title>Notícias Cripto – Wandeson</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#131e30;--panel2:#18263b;--line:#263750;--muted:#9aabc2;--text:#f3f7fc;--accent:#f0b90b;--green:#26c281;--red:#f05d68}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#172844 0,#0b1220 55%);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+header{padding:22px max(18px,calc((100vw - 1180px)/2));border-bottom:1px solid var(--line);background:#0c1524eF;position:sticky;top:0;z-index:5;backdrop-filter:blur(12px)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;max-width:1180px;margin:auto}.brand{display:flex;align-items:center;gap:12px}.brand img{width:46px;height:46px}.brand h1{font-size:clamp(18px,3vw,25px);line-height:1.1;margin:0}.brand p{margin:4px 0 0;color:var(--muted);font-size:12px}
+button,.tab{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:12px;padding:10px 14px;font-weight:650;cursor:pointer}button:hover,.tab.active{border-color:var(--accent);color:var(--accent)}button:disabled{opacity:.6;cursor:wait}
+main{max-width:1180px;margin:24px auto;padding:0 18px 50px}.status{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-bottom:16px}.live{color:var(--green);font-weight:700}.live:before{content:"";display:inline-block;width:7px;height:7px;background:currentColor;border-radius:50%;margin:0 7px 1px 0;box-shadow:0 0 10px currentColor}
+h2{font-size:19px;margin:24px 0 13px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px}.coin,.panel,.news{background:linear-gradient(145deg,var(--panel),#101a2a);border:1px solid var(--line);border-radius:16px}.coin{padding:15px}.coinhead{display:flex;align-items:center;gap:9px;font-weight:750}.symbol{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#253650;color:var(--accent);font-size:12px}.coin small{color:var(--muted)}.price{font-size:19px;font-weight:800;margin:12px 0 2px;overflow-wrap:anywhere}.change{font-size:12px;font-weight:750}.up{color:var(--green)}.down{color:var(--red)}
+.controls{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:12px 0 16px}.tabs{display:flex;gap:8px;flex-wrap:wrap}.tab{font-size:13px;padding:8px 12px}.search{flex:1;min-width:190px;background:var(--panel);border:1px solid var(--line);border-radius:12px;color:var(--text);padding:11px 13px;font:inherit}
+.newslist{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:12px}.news{padding:16px;display:flex;flex-direction:column;min-height:170px}.meta{font-size:11px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}.news h3{font-size:16px;line-height:1.35;margin:11px 0 8px}.news p{font-size:13px;color:#b8c6d8;margin:0 0 14px}.news a{color:var(--accent);text-decoration:none;font-weight:750;font-size:13px;margin-top:auto}.news a:hover{text-decoration:underline}.empty{grid-column:1/-1;padding:25px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:14px}
+footer{border-top:1px solid var(--line);padding:18px;color:var(--muted);font-size:11px;text-align:center} .note{font-size:12px;color:var(--muted);margin-top:10px}.error{color:#ffb1b6}
+@media(max-width:560px){header{padding:14px 16px}.brand img{width:39px;height:39px}.top{align-items:center}main{margin-top:18px}.coin{padding:12px}.price{font-size:17px}}
+</style>
+</head>
+<body>
+<header><div class="top"><div class="brand"><img src="./icon.svg" alt=""><div><h1>NOTÍCIAS CRIPTO</h1><p>WANDESON · Mercado de criptomoedas</p></div></div><button id="refresh">↻ Atualizar</button></div></header>
+<main>
+<div class="status"><span><span class="live">ACOMPANHAMENTO DO MERCADO</span></span><span id="updated">Carregando dados…</span></div>
+<section><h2>📊 Cotações das principais criptomoedas</h2><div id="coins" class="grid"><div class="empty">Buscando cotações…</div></div><p class="note">Cotações indicativas fornecidas pela CoinPaprika. A frequência de atualização depende da fonte de dados.</p></section>
+<section><h2>📰 Últimas notícias</h2><div class="controls"><div class="tabs" id="tabs"><button class="tab active" data-filter="all">Todas</button><button class="tab" data-filter="bitcoin">Bitcoin</button><button class="tab" data-filter="ethereum">Ethereum</button><button class="tab" data-filter="altcoins">Altcoins</button><button class="tab" data-filter="defi">DeFi</button></div><input class="search" id="search" placeholder="Buscar notícia ou moeda…"></div><div id="news" class="newslist"><div class="empty">Carregando notícias…</div></div><p class="note" id="newsnote">As notícias são reunidas de publicações especializadas. Clique em “Ler notícia” para acessar a fonte original.</p></section>
+</main>
+<footer>NOTÍCIAS CRIPTO – WANDESON · Informação de mercado, não recomendação de investimento.</footer>
+<script>
+const COINS=[["btc-bitcoin","Bitcoin","BTC"],["eth-ethereum","Ethereum","ETH"],["bnb-binance-coin","BNB","BNB"],["sol-solana","Solana","SOL"],["xrp-xrp","XRP","XRP"],["ada-cardano","Cardano","ADA"],["doge-dogecoin","Dogecoin","DOGE"],["usdt-tether","Tether","USDT"]];
+const $=s=>document.querySelector(s);let articles=[];let filter="all";
+const money=(n,currency)=>new Intl.NumberFormat("pt-BR",{style:"currency",currency,maximumFractionDigits:currency==="BRL"?2:2}).format(n);
+function safeDate(v){if(!v)return "Data não informada";const d=new Date(v);return isNaN(d)?"Data não informada":d.toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"});}
+async function loadCoins(){
+ const host=$("#coins");
+ try{
+  const data=await Promise.all(COINS.map(async c=>{const r=await fetch("https://api.coinpaprika.com/v1/tickers/"+c[0]+"?quotes=USD,BRL",{cache:"no-store"});if(!r.ok)throw Error("Falha ao consultar cotações");return {meta:c,data:await r.json()};}));
+  host.innerHTML=data.map(({meta:c,data:d})=>{const q=d.quotes?.BRL||d.quotes?.USD;const curr=d.quotes?.BRL?"BRL":"USD";const pct=q?.percent_change_24h;return '<article class="coin"><div class="coinhead"><span class="symbol">'+c[2]+'</span><span>'+c[1]+' <small>'+c[2]+'</small></span></div><div class="price">'+(q?.price!=null?money(q.price,curr):"—")+'</div><div class="change '+(pct>=0?"up":"down")+'">'+(pct>=0?"▲ ":"▼ ")+(pct==null?"—":Number(pct).toFixed(2).replace(".",",")+"%")+" <span style="color:var(--muted);font-weight:500">24h</span></div></article>';}).join("");
+ }catch(e){host.innerHTML='<div class="empty error">Não foi possível carregar as cotações agora. Tente atualizar em instantes.</div>';}
+}
+function renderNews(){
+ const term=$("#search").value.trim().toLowerCase();
+ const filtered=articles.filter(a=>{const txt=(a.title+" "+(a.description||"")+" "+(a.source||"")+" "+(a.category||"")).toLowerCase();const category=filter==="all"||txt.includes(filter);return category&&(!term||txt.includes(term));});
+ $("#news").innerHTML=filtered.length?filtered.map(a=>'<article class="news"><div class="meta"><span>'+escapeHtml(a.source||"Notícias Cripto")+'</span><span>'+safeDate(a.pubDate||a.published_at||a.publishedAt||a.date)+'</span></div><h3>'+escapeHtml(a.title||"Notícia sem título")+'</h3><p>'+escapeHtml(stripHtml(a.description||a.summary||"Acesse a fonte para ler os detalhes." )).slice(0,210)+'</p><a href="'+safeUrl(a.link||a.url) +'" target="_blank" rel="noopener noreferrer">Ler notícia ↗</a></article>').join(""):'<div class="empty">Nenhuma notícia encontrada para esta busca.</div>';
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function stripHtml(s){const d=document.createElement("div");d.innerHTML=String(s);return d.textContent||d.innerText||"";}
+function safeUrl(u){try{const x=new URL(u);return x.protocol==="https:"?x.href:"#";}catch{return "#";}}
+async function loadNews(){
+ const host=$("#news");if(!articles.length)host.innerHTML='<div class="empty">Buscando notícias…</div>';
+ try{const r=await fetch("https://cryptocurrency.cv/api/news?limit=40",{cache:"no-store"});if(!r.ok)throw Error("News unavailable");const data=await r.json();const list=Array.isArray(data)?data:(data.articles||data.items||data.results||data.data||[]);articles=list.map(a=>({title:a.title||a.headline,description:a.description||a.summary||a.content,link:a.link||a.url||a.article_url,source:a.source||a.publisher||a.site,pubDate:a.pubDate||a.published_at||a.publishedAt||a.date,category:a.category||a.tags||""})).filter(a=>a.title&&safeUrl(a.link)!=="#");renderNews();$("#newsnote").textContent="Fonte agregadora de notícias. Publicações e horários são informados pelas fontes originais.";}
+ catch(e){if(!articles.length)host.innerHTML='<div class="empty error">Não foi possível carregar as notícias neste momento. Use “Atualizar” para tentar novamente.</div>';}
+}
+async function refresh(){const b=$("#refresh");b.disabled=true;b.textContent="Atualizando…";await Promise.all([loadCoins(),loadNews()]);$("#updated").textContent="Última consulta: "+new Date().toLocaleTimeString("pt-BR");b.disabled=false;b.textContent="↻ Atualizar";}
+$("#refresh").addEventListener("click",refresh);$("#search").addEventListener("input",renderNews);
+$("#tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-filter]");if(!b)return;filter=b.dataset.filter;document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));renderNews();});
+refresh();setInterval(refresh,300000);
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+</script>
+</body></html>
