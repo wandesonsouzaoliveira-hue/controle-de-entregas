@@ -55,40 +55,39 @@ function renderNews(){
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function stripHtml(s){const d=document.createElement("div");d.innerHTML=String(s);return d.textContent||d.innerText||"";}
 function safeUrl(u){try{const x=new URL(u);return (x.protocol==="https:"||x.protocol==="http:")?x.href:"#";}catch{return "#";}}
+async function readCryptoFeed(source,url){
+ const response=await fetch("https://proxy.cors.dev/"+url,{cache:"no-store",credentials:"omit"});
+ if(!response.ok)throw Error(source+" HTTP "+response.status);
+ const xml=new DOMParser().parseFromString(await response.text(),"application/xml");
+ if(xml.querySelector("parsererror"))throw Error(source+" RSS inválido");
+ const nodes=Array.from(xml.querySelectorAll("item, entry"));
+ return nodes.map(item=>{
+  const text=tag=>item.getElementsByTagName(tag)[0]?.textContent?.trim()||"";
+  const linkNode=item.getElementsByTagName("link")[0];
+  const link=linkNode?.getAttribute("href")||linkNode?.textContent?.trim()||text("guid");
+  return {title:text("title"),description:text("description")||text("summary")||text("content:encoded"),link,source,pubDate:text("pubDate")||text("published")||text("updated"),category:text("category")};
+ }).filter(a=>a.title);
+}
 async function loadNews(){
  const host=$("#news");
- host.innerHTML='<div class="empty">Buscando notícias…</div>';
- try{
-  let list=[];
-  try{
-   const r=await fetch("https://cryptocurrency.cv/api/news?limit=40",{cache:"no-store"});
-   if(!r.ok)throw Error("API principal indisponível");
-   const data=await r.json();
-   list=Array.isArray(data)?data:(data.articles||data.items||data.results||data.data||[]);
-  }catch(primaryError){list=[];}
-  if(!Array.isArray(list)||!list.length){
-   const feed="https://news.google.com/rss/search?q=criptomoedas+OR+bitcoin+OR+ethereum&hl=pt-BR&gl=BR&ceid=BR:pt-419";
-   const proxy="https://api.allorigins.win/get?url="+encodeURIComponent(feed);
-   const pr=await fetch(proxy,{cache:"no-store"});
-   if(!pr.ok)throw Error("Fonte alternativa indisponível");
-   const wrapped=await pr.json();
-   const xml=new DOMParser().parseFromString(wrapped.contents||"","text/xml");
-   list=Array.from(xml.querySelectorAll("item")).map(item=>({
-    title:item.querySelector("title")?.textContent||"",
-    description:item.querySelector("description")?.textContent||"",
-    link:item.querySelector("link")?.textContent||"",
-    source:item.querySelector("source")?.textContent||"Google Notícias",
-    pubDate:item.querySelector("pubDate")?.textContent||""
-   }));
-  }
-  articles=list.map(a=>({title:a.title||a.headline,description:a.description||a.summary||a.content,link:a.link||a.url||a.article_url||a.originalUrl||a.guid,source:a.source?.name||a.source||a.publisher||a.site,pubDate:a.pubDate||a.published_at||a.publishedAt||a.date,category:a.category||a.tags||""})).filter(a=>a.title);
-  if(!articles.length)throw Error("Nenhum artigo recebido");
-  renderNews();
-  $("#newsnote").textContent="Notícias reunidas de fontes públicas. Acesse cada publicação pelo link original.";
- }catch(e){
-  articles=[];
-  host.innerHTML='<div class="empty error">Não foi possível obter notícias agora. As cotações continuam funcionando; tente atualizar mais tarde.</div>';
+ host.innerHTML='<div class="empty">Buscando notícias de fontes especializadas…</div>';
+ const feeds=[
+  ["Cointelegraph","https://cointelegraph.com/rss"],
+  ["Bitcoin.com News","https://news.bitcoin.com/feed/"],
+  ["CoinDesk","https://www.coindesk.com/arc/outboundfeeds/rss/?outputType=xml"],
+  ["Decrypt","https://decrypt.co/feed"]
+ ];
+ const results=await Promise.allSettled(feeds.map(([name,url])=>readCryptoFeed(name,url)));
+ articles=results.filter(x=>x.status==="fulfilled").flatMap(x=>x.value);
+ articles.sort((a,b)=>new Date(b.pubDate||0)-new Date(a.pubDate||0));
+ if(!articles.length){
+  host.innerHTML='<div class="empty error">As fontes de notícias não responderam agora. As cotações continuam funcionando. Tente novamente mais tarde.</div>';
+  $("#newsnote").textContent="Não foi possível conectar às fontes de notícias.";
+  return;
  }
+ renderNews();
+ const count=results.filter(x=>x.status==="fulfilled").length;
+ $("#newsnote").textContent=articles.length+" notícias recebidas de "+count+" fonte(s). Os títulos podem estar no idioma original da publicação.";
 }
 async function refresh(){const b=$("#refresh");b.disabled=true;b.textContent="Atualizando…";await Promise.all([loadCoins(),loadNews()]);$("#updated").textContent="Última consulta: "+new Date().toLocaleTimeString("pt-BR");b.disabled=false;b.textContent="↻ Atualizar";}
 $("#refresh").addEventListener("click",refresh);$("#search").addEventListener("input",renderNews);
