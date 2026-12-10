@@ -5,6 +5,7 @@
 <meta name="theme-color" content="#176b45"><meta name="description" content="Controle de entregas Zess Vila Mariana e Borges Lagoas">
 <link rel="manifest" href="./zess-entregas-manifest.json"><link rel="icon" href="./zess-entregas-icon.svg" type="image/svg+xml">
 <title>Controle de Entregas – Zess</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{font-family:Arial,sans-serif;color:#1f2c24;background:#f2f7f3}*{box-sizing:border-box}body{margin:0;padding:12px;max-width:920px;margin-inline:auto}.top{background:#176b45;color:white;padding:22px 18px;border-radius:18px;margin:4px 0 16px}.top h1{font-size:23px;margin:0 0 7px}.top p{margin:0;opacity:.92;font-size:14px}.panel{background:white;padding:16px;border:1px solid #dce9df;border-radius:15px;margin:12px 0;box-shadow:0 2px 12px #173d3510}h2{font-size:18px;margin:0 0 14px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}label{font-size:13px;font-weight:bold;display:block;margin-bottom:5px;color:#52665a}input,select{width:100%;padding:12px;border:1px solid #cbd9ce;border-radius:10px;font-size:16px;background:#fff;color:#1f2c24}.full{grid-column:1/-1}.btns{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}button,.filebtn{border:0;border-radius:10px;padding:12px 15px;font-weight:bold;font-size:14px;background:#176b45;color:white;cursor:pointer}.secondary{background:#e6f1e9;color:#176b45}.danger{background:#fae8e6;color:#a12c25}.item{border:1px solid #e1e9e3;padding:13px;border-radius:12px;margin:9px 0}.item strong{color:#176b45}.muted{color:#708075;font-size:13px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.actions button{padding:9px 12px}.empty{text-align:center;color:#777;padding:18px}.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.toolbar input{flex:1;min-width:160px}.count{font-weight:bold;color:#176b45}.totalbox{background:#e7f2e9;border:1px solid #d3e7d8}.totalnumber{font-size:27px;font-weight:bold;color:#176b45;margin-top:5px}.hidden{display:none!important}.statusDone{color:#16803c}.statusPending{color:#a15c00}.hint{font-size:12px;color:#748177;line-height:1.45}.historyStats{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}.historyStats span{background:#e7f2e9;border-radius:9px;padding:9px 12px;font-weight:bold;color:#176b45}@media(max-width:540px){body{padding:9px}.grid{grid-template-columns:1fr}.full{grid-column:auto}.top h1{font-size:21px}.panel{padding:13px}.toolbar input{min-width:100%}}
  .report-sheet{background:#fff;border-radius:10px;padding:16px}.report-heading{display:flex;align-items:center;gap:10px;border-bottom:2px solid #176b45;padding-bottom:12px}.report-mark{background:#176b45;color:#fff;font-weight:bold;padding:10px;border-radius:8px}.report-heading h3{margin:0;color:#176b45;font-size:16px}.report-heading p{font-size:9px;color:#708075;margin:4px 0 0}.report-store{font-weight:bold;margin-top:14px}.report-period{font-size:12px;color:#708075;margin-top:4px}.report-summary{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.report-summary>div{background:#edf5ef;padding:10px;border-radius:8px}.report-summary small,.report-fields small{display:block;font-size:9px;color:#708075;font-weight:bold;margin-bottom:4px}.report-summary strong{display:block;color:#176b45;font-size:18px}.report-summary span{font-size:10px;color:#708075}.report-section-title{font-weight:bold;color:#176b45;font-size:12px;border-bottom:1px solid #dce7df;padding-bottom:7px;margin:15px 0 8px}.report-card{border:1px solid #dfe8e1;border-radius:8px;padding:10px;margin:8px 0}.report-card-head,.report-card-foot{display:flex;justify-content:space-between;gap:8px;font-size:11px}.report-card-head b,.report-card-foot b{color:#176b45}.report-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:9px 0}.report-fields strong{font-size:11px}.report-card-foot{border-top:1px solid #edf1ee;padding-top:8px;align-items:center}.done,.pending{font-size:9px;font-weight:bold;color:#16713a}.pending{color:#946000}.report-footer{text-align:center;font-size:9px;color:#89958d;margin-top:15px}</style>
@@ -12,6 +13,7 @@
 <body>
 <header class="top"><h1>📦 CONTROLE DE ENTREGAS</h1><p>ZESS VILA MARIANA / BORGES LAGOAS</p></header>
 
+<section id="authPanel" class="panel"><h2>Acessar Controle de Entregas ZESS</h2><p class="hint">Use a mesma conta de e-mail e senha nos aparelhos para consultar os mesmos registros.</p><div class="grid"><div class="full"><label for="authEmail">E-MAIL</label><input id="authEmail" type="email" autocomplete="email" required></div><div class="full"><label for="authPassword">SENHA</label><input id="authPassword" type="password" autocomplete="current-password" minlength="6" required></div></div><div class="btns"><button type="button" id="loginBtn">ENTRAR</button><button type="button" class="secondary" id="signupBtn">CRIAR CONTA</button><button type="button" class="secondary hidden" id="logoutBtn">SAIR</button></div><p id="authMessage" class="hint"></p></section><div id="connectionStatus" class="hint">Aguardando acesso.</div><main id="app" class="hidden">
 <section class="panel totalbox">
 <h2 style="margin-bottom:10px">TOTAL DAS TAXAS DE ENTREGA</h2>
 <label for="filtroDataTotal">FILTRAR POR DATA</label>
@@ -64,8 +66,13 @@
 <p class="hint">Os dados ficam salvos neste aparelho e navegador. Faça backups periódicos para proteger suas informações.</p>
 </section>
 
+</main>
 <script>
 const $=id=>document.getElementById(id);
+const SUPABASE_URL="https://vomorcjqwqbutcweuwov.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_NbjxeTRyI-rpQ4BA59KUug_U8VV63cg";
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+let currentUser=null,liveChannel=null;
 const KEY="zess_entregas_solicitacoes_v1";
 let rows=[];try{const saved=JSON.parse(localStorage.getItem(KEY)||"[]");if(Array.isArray(saved))rows=saved}catch{}
 let editing=null,showHistory=false,filterStart="",filterEnd="";
@@ -73,7 +80,39 @@ const fields=["data","loja","vendedor","local","objetivo","taxa"];
 const money=n=>Number(n||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function persist(){localStorage.setItem(KEY,JSON.stringify(rows));render()}
+
+function persist(){localStorage.setItem(KEY,JSON.stringify(rows));render();if(currentUser)syncRows().catch(err=>setStatus("Erro ao sincronizar: "+err.message,true))}
+function setStatus(message,error=false){$("connectionStatus").textContent=message;$("connectionStatus").style.color=error?"#a12c25":"#176b45"}
+function cloudRow(x){return {id:String(x.id||Date.now()),user_id:currentUser.id,data:x.data,loja:x.loja,vendedor:x.vendedor,local:x.local,objetivo:x.objetivo,taxa:Number(x.taxa||0),executado_em:x.executadoEm||null,criado_em:x.criadoEm||new Date().toISOString()}}
+function localRow(x){return {id:String(x.id),data:x.data,loja:x.loja,vendedor:x.vendedor,local:x.local,objetivo:x.objetivo,taxa:Number(x.taxa||0),executadoEm:x.executado_em||x.executadoEm||"",criadoEm:x.criado_em||x.criadoEm||""}}
+async function syncRows(){if(!currentUser)return;const payload=rows.map(cloudRow);if(!payload.length)return;const {error}=await sb.from("zess_solicitacoes").upsert(payload,{onConflict:"id"});if(error)throw error}
+async function loadCloud(migrate=true){
+ setStatus("Sincronizando solicitações com a nuvem...");
+ const {data:cloud,error}=await sb.from("zess_solicitacoes").select("*").order("data",{ascending:false});
+ if(error)throw error;
+ if(migrate){
+  const known=new Set((cloud||[]).map(x=>String(x.id)));
+  const missing=rows.filter(x=>!known.has(String(x.id)));
+  if(missing.length){const {error:upErr}=await sb.from("zess_solicitacoes").upsert(missing.map(cloudRow),{onConflict:"id"});if(upErr)throw upErr}
+  if(missing.length){const {data:all,error:readErr}=await sb.from("zess_solicitacoes").select("*").order("data",{ascending:false});if(readErr)throw readErr;rows=(all||[]).map(localRow)}
+  else if(cloud&&cloud.length){rows=cloud.map(localRow)}
+  localStorage.setItem(KEY,JSON.stringify(rows));
+ }else{rows=(cloud||[]).map(localRow);localStorage.setItem(KEY,JSON.stringify(rows))}
+ render();setStatus("● Conectado — solicitações e histórico sincronizados pela internet.");
+}
+async function refreshAuth(){
+ const {data:{session},error}=await sb.auth.getSession();if(error)throw error;
+ currentUser=session?.user||null;
+ $("authPanel").classList.toggle("hidden",!!currentUser);$("app").classList.toggle("hidden",!currentUser);
+ $("logoutBtn").classList.toggle("hidden",!currentUser);
+ if(currentUser){try{await loadCloud(true);await startRealtime()}catch(err){setStatus("Falha ao carregar a nuvem: "+err.message,true)}}
+ else{if(liveChannel){await sb.removeChannel(liveChannel);liveChannel=null}setStatus("Entre com seu e-mail e senha para sincronizar.")}
+}
+async function startRealtime(){if(liveChannel)await sb.removeChannel(liveChannel);liveChannel=sb.channel("zess-solicitacoes-live").on("postgres_changes",{event:"*",schema:"public",table:"zess_solicitacoes"},()=>loadCloud(false).catch(e=>setStatus("Erro na atualização: "+e.message,true))).subscribe()}
+$("loginBtn").onclick=async()=>{const {error}=await sb.auth.signInWithPassword({email:$("authEmail").value.trim(),password:$("authPassword").value});$("authMessage").textContent=error?error.message:"Acesso autorizado.";if(!error)await refreshAuth()};
+$("signupBtn").onclick=async()=>{const {data,error}=await sb.auth.signUp({email:$("authEmail").value.trim(),password:$("authPassword").value});$("authMessage").textContent=error?error.message:(data.session?"Conta criada. Acessando...":"Conta criada. Confirme o e-mail e depois entre.");if(data.session)await refreshAuth()};
+$("logoutBtn").onclick=async()=>{await sb.auth.signOut();await refreshAuth()};
+sb.auth.onAuthStateChange(()=>setTimeout(()=>refreshAuth().catch(e=>setStatus(e.message,true)),0));
 function reset(){ $("form").reset();$("taxa").value="0";$("data").value=today();editing=null;$("formTitle").textContent="Nova solicitação de entrega";$("saveBtn").textContent="SALVAR SOLICITAÇÃO";$("cancelBtn").classList.add("hidden")}
 $("form").addEventListener("submit",e=>{e.preventDefault();const obj={};fields.forEach(k=>obj[k]=$(k).value.trim());obj.taxa=Number(obj.taxa||0);if(!Number.isFinite(obj.taxa)||obj.taxa<0){alert("Informe uma taxa válida.");return}if(editing===null)rows.unshift({...obj,id:String(Date.now()),criadoEm:new Date().toISOString()});else rows=rows.map(x=>x.id===editing?{...x,...obj}:x);persist();reset()});
 $("cancelBtn").onclick=reset;
@@ -101,10 +140,10 @@ d.innerHTML='<strong>'+esc(x.data?x.data.split("-").reverse().join("/"):"")+' �
 list.appendChild(d);
 });
 }
-$("list").addEventListener("click",e=>{
+$("list").addEventListener("click",async e=>{
 const target=e.target;
 if(target.dataset.confirm){const x=rows.find(a=>a.id===target.dataset.confirm);if(x&&!x.executadoEm){x.executadoEm=new Date().toLocaleString("pt-BR");persist()}return}
-if(target.dataset.del){const id=target.dataset.del;if(confirm("Deseja excluir esta solicitação?")){rows=rows.filter(x=>x.id!==id);persist();if(editing===id)reset()}return}
+if(target.dataset.del){const id=target.dataset.del;if(confirm("Deseja excluir esta solicitação?")){rows=rows.filter(x=>x.id!==id);localStorage.setItem(KEY,JSON.stringify(rows));render();if(currentUser){const {error}=await sb.from("zess_solicitacoes").delete().eq("id",id);if(error){alert("Erro ao excluir da nuvem: "+error.message);return}}if(editing===id)reset()}return}
 if(target.dataset.edit){const x=rows.find(a=>a.id===target.dataset.edit);if(!x)return;fields.forEach(k=>$(k).value=x[k]??"");editing=x.id;$("formTitle").textContent="Editar solicitação";$("saveBtn").textContent="ATUALIZAR SOLICITAÇÃO";$("cancelBtn").classList.remove("hidden");window.scrollTo({top:0,behavior:"smooth"})}
 });
 $("filtroDataTotal").value=today();$("data").value=today();$("filtroDataTotal").onchange=render;
@@ -149,6 +188,6 @@ $("search").oninput=render;
 $("exportBtn").onclick=()=>{const payload={app:"Controle de Entregas Zess Vila Mariana / Borges Lagoas",version:1,exportedAt:new Date().toISOString(),records:rows};const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="backup-controle-entregas-zess.json";a.click();URL.revokeObjectURL(url)};
 $("importFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());const imported=Array.isArray(data)?data:data.records;if(!Array.isArray(imported)||!imported.every(x=>x&&x.data&&x.loja&&x.vendedor))throw Error();if(confirm("Importar "+imported.length+" solicitações? Os registros atuais serão substituídos.")){rows=imported;persist();alert("Backup importado com sucesso!")}}catch{alert("Arquivo de backup inválido para este aplicativo.")}e.target.value=""};
 if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./zess-entregas-sw.js").catch(()=>{}));
-render();
+render();refreshAuth().catch(e=>setStatus("Erro de acesso: "+e.message,true));
 </script>
 </body></html>
