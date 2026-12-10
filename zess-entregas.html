@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#176b45"><meta name="description" content="Controle de entregas Zess Vila Mariana e Borges Lagoas">
+<link rel="manifest" href="./zess-entregas-manifest.json"><link rel="icon" href="./zess-entregas-icon.svg" type="image/svg+xml">
+<title>Controle de Entregas – Zess</title>
+<style>
+:root{font-family:Arial,sans-serif;color:#1f2c24;background:#f2f7f3}*{box-sizing:border-box}body{margin:0;padding:12px;max-width:920px;margin-inline:auto}.top{background:#176b45;color:white;padding:22px 18px;border-radius:18px;margin:4px 0 16px}.top h1{font-size:23px;margin:0 0 7px}.top p{margin:0;opacity:.92;font-size:14px}.panel{background:white;padding:16px;border:1px solid #dce9df;border-radius:15px;margin:12px 0;box-shadow:0 2px 12px #173d3510}h2{font-size:18px;margin:0 0 14px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}label{font-size:13px;font-weight:bold;display:block;margin-bottom:5px;color:#52665a}input,select{width:100%;padding:12px;border:1px solid #cbd9ce;border-radius:10px;font-size:16px;background:#fff;color:#1f2c24}.full{grid-column:1/-1}.btns{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}button,.filebtn{border:0;border-radius:10px;padding:12px 15px;font-weight:bold;font-size:14px;background:#176b45;color:white;cursor:pointer}.secondary{background:#e6f1e9;color:#176b45}.danger{background:#fae8e6;color:#a12c25}.item{border:1px solid #e1e9e3;padding:13px;border-radius:12px;margin:9px 0}.item strong{color:#176b45}.muted{color:#708075;font-size:13px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.actions button{padding:9px 12px}.empty{text-align:center;color:#777;padding:18px}.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.toolbar input{flex:1;min-width:160px}.count{font-weight:bold;color:#176b45}.totalbox{background:#e7f2e9;border:1px solid #d3e7d8}.totalnumber{font-size:27px;font-weight:bold;color:#176b45;margin-top:5px}.hidden{display:none!important}.statusDone{color:#16803c}.statusPending{color:#a15c00}.hint{font-size:12px;color:#748177;line-height:1.45}.historyStats{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}.historyStats span{background:#e7f2e9;border-radius:9px;padding:9px 12px;font-weight:bold;color:#176b45}@media(max-width:540px){body{padding:9px}.grid{grid-template-columns:1fr}.full{grid-column:auto}.top h1{font-size:21px}.panel{padding:13px}.toolbar input{min-width:100%}}
+</style>
+</head>
+<body>
+<header class="top"><h1>📦 CONTROLE DE ENTREGAS</h1><p>ZESS VILA MARIANA / BORGES LAGOAS</p></header>
+
+<section class="panel totalbox">
+<h2 style="margin-bottom:10px">TOTAL DAS TAXAS DE ENTREGA</h2>
+<label for="filtroDataTotal">FILTRAR POR DATA</label>
+<input id="filtroDataTotal" type="date" style="max-width:270px">
+<div class="totalnumber" id="totalTaxas">R$ 0,00</div>
+<p class="hint">Soma das taxas das solicitações da data selecionada.</p>
+</section>
+
+<section class="panel">
+<h2 id="formTitle">Nova solicitação de entrega</h2>
+<form id="form">
+<div class="grid">
+<div><label for="data">DATA</label><input id="data" type="date" required></div>
+<div><label for="loja">LOJA / UNIDADE</label><select id="loja" required><option value="">Selecione</option><option>ZESS VILA MARIANA</option><option>BORGES LAGOAS</option></select></div>
+<div><label for="vendedor">VENDEDOR</label><input id="vendedor" placeholder="Nome do vendedor" required></div>
+<div><label for="retirado">RETIRADO</label><select id="retirado"><option>SIM</option><option>NÃO</option><option>PENDENTE</option></select></div>
+<div class="full"><label for="local">LOCAL</label><select id="local" required><option value="">Selecione o local</option><option>CASA</option><option>CLIENTE</option><option>LOJA 1</option><option>LOJA 2</option><option>LOJA 3</option><option>LOJA 4</option><option>LOJA 5</option><option>LOJA 6</option><option>LOJA 7</option><option>LOJA 8</option><option>LOJA 9</option><option>LOJA 10</option><option>LOJA 11</option><option>LOJA 12</option></select></div>
+<div class="full"><label for="objetivo">OBJETIVO</label><select id="objetivo" required><option value="">Selecione o objetivo</option><option>ENTREGAR</option><option>ENTREGA C/ PAGTO</option><option>RETORNO</option><option>CORREIOS</option><option>RETIRAR CLIENTE</option><option>TRANSFERENCIA</option><option>MONTAGEM</option></select></div>
+<div class="full"><label for="taxa">VALOR DA TAXA DE ENTREGA (R$)</label><input id="taxa" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 15,00" value="0"></div>
+</div>
+<div class="btns"><button type="submit" id="saveBtn">SALVAR SOLICITAÇÃO</button><button type="button" class="secondary hidden" id="cancelBtn">Cancelar edição</button></div>
+</form>
+</section>
+
+<section class="panel">
+<h2>Solicitações cadastradas</h2>
+<div class="toolbar"><input id="search" placeholder="Pesquisar loja, vendedor, local ou objetivo"><span class="count" id="count">0</span></div>
+<div class="btns"><button type="button" id="historyBtn" class="secondary">HISTÓRICO DAS SOLICITAÇÕES FINALIZADAS</button></div>
+<div id="historyFilters" class="item hidden">
+<div class="grid"><div><label for="historyStart">DATA INICIAL</label><input id="historyStart" type="date"></div><div><label for="historyEnd">DATA FINAL</label><input id="historyEnd" type="date"></div></div>
+<div class="btns"><button type="button" id="applyHistoryFilter">FILTRAR</button><button type="button" class="secondary" id="clearHistoryFilter">LIMPAR FILTRO</button></div>
+<p class="hint">Informe as duas datas para consultar um período. Para um único dia, coloque a mesma data nos dois campos.</p>
+<div class="historyStats"><span id="historyCount">0 entregas finalizadas</span></div>
+</div>
+<div id="list"><div class="empty">Nenhuma solicitação cadastrada.</div></div>
+<div class="btns"><button class="secondary" id="exportBtn">BAIXAR BACKUP (JSON)</button><label class="filebtn secondary">IMPORTAR BACKUP<input id="importFile" type="file" accept="application/json" hidden></label></div>
+<p class="hint">Os dados ficam salvos neste aparelho e navegador. Faça backups periódicos para proteger suas informações.</p>
+</section>
+
+<script>
+const $=id=>document.getElementById(id);
+const KEY="zess_entregas_solicitacoes_v1";
+let rows=[];try{const saved=JSON.parse(localStorage.getItem(KEY)||"[]");if(Array.isArray(saved))rows=saved}catch{}
+let editing=null,showHistory=false,filterStart="",filterEnd="";
+const fields=["data","loja","vendedor","retirado","local","objetivo","taxa"];
+const money=n=>Number(n||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function persist(){localStorage.setItem(KEY,JSON.stringify(rows));render()}
+function reset(){ $("form").reset();$("taxa").value="0";$("data").value=today();editing=null;$("formTitle").textContent="Nova solicitação de entrega";$("saveBtn").textContent="SALVAR SOLICITAÇÃO";$("cancelBtn").classList.add("hidden")}
+$("form").addEventListener("submit",e=>{e.preventDefault();const obj={};fields.forEach(k=>obj[k]=$(k).value.trim());obj.taxa=Number(obj.taxa||0);if(!Number.isFinite(obj.taxa)||obj.taxa<0){alert("Informe uma taxa válida.");return}if(editing===null)rows.unshift({...obj,id:String(Date.now()),criadoEm:new Date().toISOString()});else rows=rows.map(x=>x.id===editing?{...x,...obj}:x);persist();reset()});
+$("cancelBtn").onclick=reset;
+function render(){
+const dateTotal=$("filtroDataTotal").value;
+$("totalTaxas").textContent=money(rows.filter(x=>x.data===dateTotal).reduce((s,x)=>s+Number(x.taxa||0),0));
+const q=$("search").value.toLowerCase().trim();
+$("historyFilters").classList.toggle("hidden",!showHistory);
+$("historyBtn").textContent=showHistory?"VOLTAR ÀS SOLICITAÇÕES PENDENTES":"HISTÓRICO DAS SOLICITAÇÕES FINALIZADAS";
+const shown=rows.filter(x=>{
+const done=!!x.executadoEm;if(done!==showHistory)return false;
+if(showHistory&&filterStart&&x.data<filterStart)return false;
+if(showHistory&&filterEnd&&x.data>filterEnd)return false;
+return fields.some(k=>String(x[k]??"").toLowerCase().includes(q));
+});
+$("count").textContent=showHistory?"TOTAL: "+shown.length+" ENTREGA(S) FINALIZADA(S)":shown.length+" solicitação(ões) pendente(s)";
+$("historyCount").textContent=shown.length+" entrega(s) finalizada(s)";
+const list=$("list");list.innerHTML="";
+if(!shown.length){list.innerHTML='<div class="empty">'+(showHistory?"Nenhuma solicitação finalizada neste período.":"Nenhuma solicitação pendente.")+'</div>';return}
+shown.forEach(x=>{
+const d=document.createElement("article");d.className="item";
+const status=x.executadoEm?'<p><b class="statusDone">SERVIÇO REALIZADO</b><br><span class="muted">Finalizado em: '+esc(x.executadoEm)+'</span></p>':'<p><b class="statusPending">SERVIÇO PENDENTE</b></p>';
+const confirmBtn=x.executadoEm?"":'<button data-confirm="'+esc(x.id)+'">SERVIÇO REALIZADO</button>';
+d.innerHTML='<strong>'+esc(x.data?x.data.split("-").reverse().join("/"):"")+' — '+esc(x.loja)+'</strong><p><b>Vendedor:</b> '+esc(x.vendedor)+' &nbsp; <b>Retirado:</b> '+esc(x.retirado)+'</p><p><b>Local:</b> '+esc(x.local)+'</p><p><b>Objetivo:</b> '+esc(x.objetivo)+'</p><p><b>Taxa de entrega:</b> '+money(x.taxa)+'</p>'+status+'<div class="actions">'+confirmBtn+'<button class="secondary" data-edit="'+esc(x.id)+'">EDITAR</button><button class="danger" data-del="'+esc(x.id)+'">EXCLUIR</button></div>';
+list.appendChild(d);
+});
+}
+$("list").addEventListener("click",e=>{
+const target=e.target;
+if(target.dataset.confirm){const x=rows.find(a=>a.id===target.dataset.confirm);if(x&&!x.executadoEm){x.executadoEm=new Date().toLocaleString("pt-BR");persist()}return}
+if(target.dataset.del){const id=target.dataset.del;if(confirm("Deseja excluir esta solicitação?")){rows=rows.filter(x=>x.id!==id);persist();if(editing===id)reset()}return}
+if(target.dataset.edit){const x=rows.find(a=>a.id===target.dataset.edit);if(!x)return;fields.forEach(k=>$(k).value=x[k]??"");editing=x.id;$("formTitle").textContent="Editar solicitação";$("saveBtn").textContent="ATUALIZAR SOLICITAÇÃO";$("cancelBtn").classList.remove("hidden");window.scrollTo({top:0,behavior:"smooth"})}
+});
+$("filtroDataTotal").value=today();$("data").value=today();$("filtroDataTotal").onchange=render;
+$("historyBtn").onclick=()=>{showHistory=!showHistory;$("search").value="";if(!showHistory){filterStart="";filterEnd=""}render()};
+$("applyHistoryFilter").onclick=()=>{const a=$("historyStart").value,b=$("historyEnd").value;if(a&&b&&b<a){alert("A data final não pode ser anterior à data inicial.");return}if((a&&!b)||(!a&&b)){alert("Informe a data inicial e a data final. Para um único dia, use a mesma data nos dois campos.");return}filterStart=a;filterEnd=b;render()};
+$("clearHistoryFilter").onclick=()=>{$("historyStart").value="";$("historyEnd").value="";filterStart="";filterEnd="";render()};
+$("search").oninput=render;
+$("exportBtn").onclick=()=>{const payload={app:"Controle de Entregas Zess Vila Mariana / Borges Lagoas",version:1,exportedAt:new Date().toISOString(),records:rows};const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="backup-controle-entregas-zess.json";a.click();URL.revokeObjectURL(url)};
+$("importFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());const imported=Array.isArray(data)?data:data.records;if(!Array.isArray(imported)||!imported.every(x=>x&&x.data&&x.loja&&x.vendedor))throw Error();if(confirm("Importar "+imported.length+" solicitações? Os registros atuais serão substituídos.")){rows=imported;persist();alert("Backup importado com sucesso!")}}catch{alert("Arquivo de backup inválido para este aplicativo.")}e.target.value=""};
+if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./zess-entregas-sw.js").catch(()=>{}));
+render();
+</script>
+</body></html>
