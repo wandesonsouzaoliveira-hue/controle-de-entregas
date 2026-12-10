@@ -64,7 +64,6 @@
 <p class="hint">Os dados ficam salvos neste aparelho e navegador. Faça backups periódicos para proteger suas informações.</p>
 </section>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const KEY="zess_entregas_solicitacoes_v1";
@@ -130,39 +129,15 @@ function buildReport(){
  $("reportActions").classList.remove("hidden");
 }
 $("generateReport").onclick=buildReport;
-$("shareReport").onclick=async()=>{
- if(!currentReportText)return;
- if(!window.jspdf||!window.jspdf.jsPDF){alert("Não foi possível carregar o gerador de PDF. Verifique sua conexão e tente novamente.");return}
- try{
-  const {jsPDF}=window.jspdf,doc=new jsPDF({unit:"mm",format:"a4"});
-  const pageW=doc.internal.pageSize.getWidth(),pageH=doc.internal.pageSize.getHeight(),left=15,right=15;
-  let y=18;
-  const addLine=(txt,size=10,bold=false,gap=6)=>{
-   doc.setFont("helvetica",bold?"bold":"normal");doc.setFontSize(size);
-   const wrapped=doc.splitTextToSize(String(txt),pageW-left-right);
-   wrapped.forEach(line=>{if(y>pageH-17){doc.addPage();y=18}doc.text(line,left,y);y+=gap});
-  };
-  doc.setFont("helvetica","bold");doc.setFontSize(16);doc.text("RELATORIO DE ENTREGAS",left,y);y+=10;
-  addLine("LOJA / UNIDADE: "+currentReportStore,11,true,7);
-  addLine("PERIODO: "+currentReportPeriod,10,false,7);
-  addLine("QUANTIDADE DE SOLICITACOES: "+currentReportRows.length,10,true,7);
-  const total=currentReportRows.reduce((sum,x)=>sum+Number(x.taxa||0),0);
-  addLine("TOTAL DAS TAXAS: "+money(total),12,true,10);
-  doc.setDrawColor(190);doc.line(left,y,pageW-right,y);y+=8;
-  currentReportRows.forEach((x,i)=>{
-   addLine((i+1)+". "+(x.data?x.data.split("-").reverse().join("/"):"Data nao informada")+" - "+(x.vendedor||"-"),10,true,6);
-   addLine("Local: "+(x.local||"-")+" | Objetivo: "+(x.objetivo||"-"),9,false,5);
-   addLine("Retirado: "+(x.retirado||"-")+" | Taxa: "+money(x.taxa),9,false,5);
-   addLine("Status: "+(x.executadoEm?"Finalizado":"Pendente"),9,false,8);
-  });
-  const blob=doc.output("blob"),file=new File([blob],"relatorio-entregas-"+currentReportStore.toLowerCase().replace(/[^a-z0-9]+/g,"-")+".pdf",{type:"application/pdf"});
-  if(navigator.canShare&&navigator.canShare({files:[file]})){
-   await navigator.share({title:"Relatorio de entregas - "+currentReportStore,text:"Relatorio em PDF",files:[file]});
-  }else{
-   const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
-   alert("PDF gerado e baixado. Agora anexe o arquivo no WhatsApp.");
-  }
- }catch(err){if(err.name!=="AbortError")alert("Nao foi possivel gerar ou compartilhar o PDF. Tente novamente.");}
+$("shareReport").onclick=()=>{
+ if(!currentReportText){alert("Gere o relatório primeiro.");return}
+ const w=window.open("","_blank");
+ if(!w){alert("Permita pop-ups para gerar o PDF.");return}
+ const lines=currentReportText.split("\n");
+ const body=lines.map(line=>"<div>"+esc(line)+"</div>").join("");
+ w.document.write("<!doctype html><html><head><meta charset='utf-8'><title>Relatorio de entregas</title><style>@page{size:A4;margin:18mm}body{font-family:Arial,sans-serif;font-size:12px;line-height:1.55;color:#222}h1{font-size:19px;color:#176b45;border-bottom:2px solid #176b45;padding-bottom:9px;margin-bottom:18px}.line{margin:3px 0}.foot{margin-top:25px;font-size:10px;color:#666}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body><h1>RELATORIO DE ENTREGAS</h1>"+body+"<div class='foot'>Controle de Entregas - ZESS</div></body></html>");
+ w.document.close();w.focus();
+ setTimeout(()=>w.print(),350);
 };
 $("printReport").onclick=()=>{if(!currentReportText)return;const w=window.open("","_blank");if(!w){alert("Permita pop-ups para imprimir o relatório.");return}w.document.write("<!doctype html><html><head><meta charset='utf-8'><title>Relatório de entregas</title><style>body{font-family:Arial,sans-serif;padding:24px;white-space:pre-wrap;line-height:1.5}h1{font-size:20px}</style></head><body><h1>RELATÓRIO DE ENTREGAS</h1>"+esc(currentReportText).replace(/\n/g,"<br>")+"</body></html>");w.document.close();w.focus();w.print()};
 $("search").oninput=render;
