@@ -124,8 +124,8 @@ function buildReport(){
  data.forEach((x,i)=>lines.push("",(i+1)+". "+(x.data?x.data.split("-").reverse().join("/"):"Data não informada"),"Vendedor: "+(x.vendedor||"-"),"Local: "+(x.local||"-"),"Objetivo: "+(x.objetivo||"-"),"Taxa: "+money(x.taxa),"Status: "+(x.executadoEm?"Finalizado":"Pendente")));
  currentReportText=lines.join("\n");
  currentReportRows=data;currentReportStore=store;currentReportPeriod=period;
- $(\"reportPreview\").classList.remove(\"hidden\");
- $(\"reportPreview\").innerHTML=reportMarkup(false);
+ $("reportPreview").classList.remove("hidden");
+ $("reportPreview").innerHTML=reportMarkup(false);
  $("reportActions").classList.remove("hidden");
 }
 
