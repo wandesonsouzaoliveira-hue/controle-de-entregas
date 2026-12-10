@@ -6,6 +6,7 @@
 <link rel="manifest" href="./zess-entregas-manifest.json"><link rel="icon" href="./zess-entregas-icon.svg" type="image/svg+xml">
 <title>Controle de Entregas – Zess</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <style>
 :root{font-family:Arial,sans-serif;color:#1f2c24;background:#f2f7f3}*{box-sizing:border-box}body{margin:0;padding:12px;max-width:920px;margin-inline:auto}.top{background:#176b45;color:white;padding:22px 18px;border-radius:18px;margin:4px 0 16px}.top h1{font-size:23px;margin:0 0 7px}.top p{margin:0;opacity:.92;font-size:14px}.panel{background:white;padding:16px;border:1px solid #dce9df;border-radius:15px;margin:12px 0;box-shadow:0 2px 12px #173d3510}h2{font-size:18px;margin:0 0 14px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}label{font-size:13px;font-weight:bold;display:block;margin-bottom:5px;color:#52665a}input,select{width:100%;padding:12px;border:1px solid #cbd9ce;border-radius:10px;font-size:16px;background:#fff;color:#1f2c24}.full{grid-column:1/-1}.btns{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}button,.filebtn{border:0;border-radius:10px;padding:12px 15px;font-weight:bold;font-size:14px;background:#176b45;color:white;cursor:pointer}.secondary{background:#e6f1e9;color:#176b45}.danger{background:#fae8e6;color:#a12c25}.item{border:1px solid #e1e9e3;padding:13px;border-radius:12px;margin:9px 0}.item strong{color:#176b45}.muted{color:#708075;font-size:13px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.actions button{padding:9px 12px}.empty{text-align:center;color:#777;padding:18px}.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.toolbar input{flex:1;min-width:160px}.count{font-weight:bold;color:#176b45}.totalbox{background:#e7f2e9;border:1px solid #d3e7d8}.totalnumber{font-size:27px;font-weight:bold;color:#176b45;margin-top:5px}.hidden{display:none!important}.statusDone{color:#16803c}.statusPending{color:#a15c00}.hint{font-size:12px;color:#748177;line-height:1.45}.historyStats{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}.historyStats span{background:#e7f2e9;border-radius:9px;padding:9px 12px;font-weight:bold;color:#176b45}@media(max-width:540px){body{padding:9px}.grid{grid-template-columns:1fr}.full{grid-column:auto}.top h1{font-size:21px}.panel{padding:13px}.toolbar input{min-width:100%}}
  .report-sheet{background:#fff;border-radius:10px;padding:16px}.report-heading{display:flex;align-items:center;gap:10px;border-bottom:2px solid #176b45;padding-bottom:12px}.report-mark{background:#176b45;color:#fff;font-weight:bold;padding:10px;border-radius:8px}.report-heading h3{margin:0;color:#176b45;font-size:16px}.report-heading p{font-size:9px;color:#708075;margin:4px 0 0}.report-store{font-weight:bold;margin-top:14px}.report-period{font-size:12px;color:#708075;margin-top:4px}.report-summary{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.report-summary>div{background:#edf5ef;padding:10px;border-radius:8px}.report-summary small,.report-fields small{display:block;font-size:9px;color:#708075;font-weight:bold;margin-bottom:4px}.report-summary strong{display:block;color:#176b45;font-size:18px}.report-summary span{font-size:10px;color:#708075}.report-section-title{font-weight:bold;color:#176b45;font-size:12px;border-bottom:1px solid #dce7df;padding-bottom:7px;margin:15px 0 8px}.report-card{border:1px solid #dfe8e1;border-radius:8px;padding:10px;margin:8px 0}.report-card-head,.report-card-foot{display:flex;justify-content:space-between;gap:8px;font-size:11px}.report-card-head b,.report-card-foot b{color:#176b45}.report-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:9px 0}.report-fields strong{font-size:11px}.report-card-foot{border-top:1px solid #edf1ee;padding-top:8px;align-items:center}.done,.pending{font-size:9px;font-weight:bold;color:#16713a}.pending{color:#946000}.report-footer{text-align:center;font-size:9px;color:#89958d;margin-top:15px}</style>
@@ -47,7 +48,7 @@
 </div>
 <div class="btns"><button type="button" id="generateReport">GERAR RELATÓRIO</button></div>
 <div id="reportPreview" class="item hidden"></div>
-<div class="btns hidden" id="reportActions"><button type="button" id="shareReport">COMPARTILHAR PDF</button><button type="button" class="secondary" id="printReport">IMPRIMIR / SALVAR PDF</button></div>
+<div class="btns hidden" id="reportActions"><button type="button" id="shareReport">COMPARTILHAR PDF</button><button type="button" class="secondary" id="printReport">IMPRIMIR</button><button type="button" class="secondary" id="savePdfReport">SALVAR PDF</button></div>
 <p class="hint">Escolha a unidade. Se desejar, informe um período. O relatório mostra as solicitações, quantidades e total das taxas.</p>
 </section>
 
@@ -182,7 +183,26 @@ function openFormattedReport(){
  w.document.close();w.focus();setTimeout(()=>w.print(),400);
 }
 $("generateReport").onclick=buildReport;
-$("shareReport").onclick=openFormattedReport;
+async function makeReportPdf(){
+ if(!currentReportRows){alert("Gere o relatório primeiro.");return null}
+ if(!window.html2pdf){alert("Não foi possível carregar o gerador de PDF. Verifique sua internet e tente novamente.");return null}
+ const holder=document.createElement("div");holder.innerHTML=reportMarkup(true);holder.style.position="fixed";holder.style.left="-10000px";holder.style.top="0";holder.style.width="780px";document.body.appendChild(holder);
+ try{
+  const blob=await html2pdf().set({margin:[10,10,10,10],filename:"relatorio-entregas-zess.pdf",image:{type:"jpeg",quality:0.98},html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff"},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"]}}).from(holder.firstElementChild).outputPdf("blob");
+  return blob;
+ }catch(err){alert("Erro ao gerar PDF: "+err.message);return null}
+ finally{holder.remove()}
+}
+function downloadPdf(blob){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="relatorio-entregas-zess.pdf";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
+$("shareReport").onclick=async()=>{
+ const blob=await makeReportPdf();if(!blob)return;
+ const file=new File([blob],"relatorio-entregas-zess.pdf",{type:"application/pdf"});
+ if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
+  try{await navigator.share({files:[file],title:"Relatório de Entregas ZESS",text:"Relatório de entregas em PDF."})}
+  catch(err){if(err.name!=="AbortError")alert("Não foi possível compartilhar. Use SALVAR PDF e envie o arquivo manualmente.")}
+ }else{downloadPdf(blob);alert("O PDF foi salvo. Agora você pode anexá-lo no WhatsApp ou em outro aplicativo.")}
+};
+$("savePdfReport").onclick=async()=>{const blob=await makeReportPdf();if(blob)downloadPdf(blob)};
 $("printReport").onclick=openFormattedReport;
 $("search").oninput=render;
 $("exportBtn").onclick=()=>{const payload={app:"Controle de Entregas Zess Vila Mariana / Borges Lagoas",version:1,exportedAt:new Date().toISOString(),records:rows};const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="backup-controle-entregas-zess.json";a.click();URL.revokeObjectURL(url)};
