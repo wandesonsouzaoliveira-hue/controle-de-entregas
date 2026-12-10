@@ -1,0 +1,18 @@
+{
+  "name": "Controle de Entregas – Zess Vila Mariana / Borges Lagoas",
+  "short_name": "Entregas Zess",
+  "description": "Cadastro e histórico de solicitações de entregas",
+  "start_url": "./zess-entregas.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f2f7f3",
+  "theme_color": "#176b45",
+  "icons": [
+    {
+      "src": "zess-entregas-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
