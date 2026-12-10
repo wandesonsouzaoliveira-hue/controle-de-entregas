@@ -45,7 +45,7 @@
 </div>
 <div class="btns"><button type="button" id="generateReport">GERAR RELATÓRIO</button></div>
 <div id="reportPreview" class="item hidden"></div>
-<div class="btns hidden" id="reportActions"><button type="button" id="shareReport">COMPARTILHAR RELATÓRIO</button><button type="button" class="secondary" id="printReport">IMPRIMIR / SALVAR PDF</button></div>
+<div class="btns hidden" id="reportActions"><button type="button" id="shareReport">COMPARTILHAR PDF</button><button type="button" class="secondary" id="printReport">IMPRIMIR / SALVAR PDF</button></div>
 <p class="hint">Escolha a unidade. Se desejar, informe um período. O relatório mostra as solicitações, quantidades e total das taxas.</p>
 </section>
 
@@ -64,6 +64,7 @@
 <p class="hint">Os dados ficam salvos neste aparelho e navegador. Faça backups periódicos para proteger suas informações.</p>
 </section>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const KEY="zess_entregas_solicitacoes_v1";
@@ -111,7 +112,7 @@ $("filtroDataTotal").value=today();$("data").value=today();$("filtroDataTotal").
 $("historyBtn").onclick=()=>{showHistory=!showHistory;$("search").value="";if(!showHistory){filterStart="";filterEnd=""}render()};
 $("applyHistoryFilter").onclick=()=>{const a=$("historyStart").value,b=$("historyEnd").value;if(a&&b&&b<a){alert("A data final não pode ser anterior à data inicial.");return}if((a&&!b)||(!a&&b)){alert("Informe a data inicial e a data final. Para um único dia, use a mesma data nos dois campos.");return}filterStart=a;filterEnd=b;render()};
 $("clearHistoryFilter").onclick=()=>{$("historyStart").value="";$("historyEnd").value="";filterStart="";filterEnd="";render()};
-let currentReportText="";
+let currentReportText="",currentReportRows=[],currentReportStore="",currentReportPeriod="";
 function buildReport(){
  const store=$("reportStore").value,start=$("reportStart").value,end=$("reportEnd").value;
  if(!store){alert("Selecione a loja/unidade para gerar o relatório.");return}
@@ -123,12 +124,46 @@ function buildReport(){
  if(!data.length)lines.push("Nenhuma solicitação encontrada para esta unidade/período.");
  data.forEach((x,i)=>lines.push("",(i+1)+". "+(x.data?x.data.split("-").reverse().join("/"):"Data não informada"),"Vendedor: "+(x.vendedor||"-"),"Local: "+(x.local||"-"),"Objetivo: "+(x.objetivo||"-"),"Retirado: "+(x.retirado||"-"),"Taxa: "+money(x.taxa),"Status: "+(x.executadoEm?"Finalizado":"Pendente")));
  currentReportText=lines.join("\n");
+ currentReportRows=data;currentReportStore=store;currentReportPeriod=period;
  $("reportPreview").classList.remove("hidden");
  $("reportPreview").innerHTML="<strong>"+esc(store)+"</strong><p><b>Período:</b> "+esc(period)+"</p><p><b>Quantidade:</b> "+data.length+" solicitação(ões)</p><p><b>Total das taxas:</b> "+money(total)+"</p><hr>"+data.map((x,i)=>"<p><b>"+(i+1)+". "+esc(x.data?x.data.split("-").reverse().join("/"):"")+"</b> — "+esc(x.vendedor)+"<br>Local: "+esc(x.local)+" | "+esc(x.objetivo)+"<br>Taxa: "+money(x.taxa)+" | "+(x.executadoEm?"Finalizado":"Pendente")+"</p>").join("")+(data.length?"":"<p>Nenhuma solicitação encontrada.</p>");
  $("reportActions").classList.remove("hidden");
 }
 $("generateReport").onclick=buildReport;
-$("shareReport").onclick=async()=>{if(!currentReportText)return;if(navigator.share){try{await navigator.share({title:"Relatório de entregas",text:currentReportText})}catch(err){if(err.name!=="AbortError")alert("Não foi possível abrir o compartilhamento.")}}else{try{await navigator.clipboard.writeText(currentReportText);alert("Relatório copiado. Agora você pode colar no WhatsApp.")}catch{alert("Seu navegador não permite compartilhar diretamente. Use Imprimir / Salvar PDF.")}}};
+$("shareReport").onclick=async()=>{
+ if(!currentReportText)return;
+ if(!window.jspdf||!window.jspdf.jsPDF){alert("Não foi possível carregar o gerador de PDF. Verifique sua conexão e tente novamente.");return}
+ try{
+  const {jsPDF}=window.jspdf,doc=new jsPDF({unit:"mm",format:"a4"});
+  const pageW=doc.internal.pageSize.getWidth(),pageH=doc.internal.pageSize.getHeight(),left=15,right=15;
+  let y=18;
+  const addLine=(txt,size=10,bold=false,gap=6)=>{
+   doc.setFont("helvetica",bold?"bold":"normal");doc.setFontSize(size);
+   const wrapped=doc.splitTextToSize(String(txt),pageW-left-right);
+   wrapped.forEach(line=>{if(y>pageH-17){doc.addPage();y=18}doc.text(line,left,y);y+=gap});
+  };
+  doc.setFont("helvetica","bold");doc.setFontSize(16);doc.text("RELATORIO DE ENTREGAS",left,y);y+=10;
+  addLine("LOJA / UNIDADE: "+currentReportStore,11,true,7);
+  addLine("PERIODO: "+currentReportPeriod,10,false,7);
+  addLine("QUANTIDADE DE SOLICITACOES: "+currentReportRows.length,10,true,7);
+  const total=currentReportRows.reduce((sum,x)=>sum+Number(x.taxa||0),0);
+  addLine("TOTAL DAS TAXAS: "+money(total),12,true,10);
+  doc.setDrawColor(190);doc.line(left,y,pageW-right,y);y+=8;
+  currentReportRows.forEach((x,i)=>{
+   addLine((i+1)+". "+(x.data?x.data.split("-").reverse().join("/"):"Data nao informada")+" - "+(x.vendedor||"-"),10,true,6);
+   addLine("Local: "+(x.local||"-")+" | Objetivo: "+(x.objetivo||"-"),9,false,5);
+   addLine("Retirado: "+(x.retirado||"-")+" | Taxa: "+money(x.taxa),9,false,5);
+   addLine("Status: "+(x.executadoEm?"Finalizado":"Pendente"),9,false,8);
+  });
+  const blob=doc.output("blob"),file=new File([blob],"relatorio-entregas-"+currentReportStore.toLowerCase().replace(/[^a-z0-9]+/g,"-")+".pdf",{type:"application/pdf"});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+   await navigator.share({title:"Relatorio de entregas - "+currentReportStore,text:"Relatorio em PDF",files:[file]});
+  }else{
+   const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+   alert("PDF gerado e baixado. Agora anexe o arquivo no WhatsApp.");
+  }
+ }catch(err){if(err.name!=="AbortError")alert("Nao foi possivel gerar ou compartilhar o PDF. Tente novamente.");}
+};
 $("printReport").onclick=()=>{if(!currentReportText)return;const w=window.open("","_blank");if(!w){alert("Permita pop-ups para imprimir o relatório.");return}w.document.write("<!doctype html><html><head><meta charset='utf-8'><title>Relatório de entregas</title><style>body{font-family:Arial,sans-serif;padding:24px;white-space:pre-wrap;line-height:1.5}h1{font-size:20px}</style></head><body><h1>RELATÓRIO DE ENTREGAS</h1>"+esc(currentReportText).replace(/\n/g,"<br>")+"</body></html>");w.document.close();w.focus();w.print()};
 $("search").oninput=render;
 $("exportBtn").onclick=()=>{const payload={app:"Controle de Entregas Zess Vila Mariana / Borges Lagoas",version:1,exportedAt:new Date().toISOString(),records:rows};const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="backup-controle-entregas-zess.json";a.click();URL.revokeObjectURL(url)};
