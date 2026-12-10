@@ -186,9 +186,9 @@ $("generateReport").onclick=buildReport;
 async function makeReportPdf(){
  if(!currentReportRows){alert("Gere o relatório primeiro.");return null}
  if(!window.html2pdf){alert("Não foi possível carregar o gerador de PDF. Verifique sua internet e tente novamente.");return null}
- const holder=document.createElement("div");holder.innerHTML=reportMarkup(true);holder.style.position="fixed";holder.style.left="-10000px";holder.style.top="0";holder.style.width="780px";document.body.appendChild(holder);
+ const holder=document.createElement("div");holder.innerHTML=reportMarkup(true);holder.style.position="absolute";holder.style.left="0";holder.style.top="0";holder.style.width="780px";holder.style.opacity="0.01";holder.style.pointerEvents="none";holder.style.zIndex="-1";holder.style.background="#ffffff";document.body.appendChild(holder);
  try{
-  const blob=await html2pdf().set({margin:[10,10,10,10],filename:"relatorio-entregas-zess.pdf",image:{type:"jpeg",quality:0.98},html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff"},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"]}}).from(holder.firstElementChild).outputPdf("blob");
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));const blob=await html2pdf().set({margin:[10,10,10,10],filename:"relatorio-entregas-zess.pdf",image:{type:"jpeg",quality:0.98},html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff",windowWidth:820,scrollX:0,scrollY:0},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"]}}).from(holder.firstElementChild).outputPdf("blob");
   return blob;
  }catch(err){alert("Erro ao gerar PDF: "+err.message);return null}
  finally{holder.remove()}
