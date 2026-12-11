@@ -59,6 +59,7 @@
 <div id="historyFilters" class="item hidden">
 <div class="grid"><div><label for="historyStart">DATA INICIAL</label><input id="historyStart" type="date"></div><div><label for="historyEnd">DATA FINAL</label><input id="historyEnd" type="date"></div></div>
 <div class="btns"><button type="button" id="applyHistoryFilter">FILTRAR</button><button type="button" class="secondary" id="clearHistoryFilter">LIMPAR FILTRO</button></div>
+<div class="btns"><label style="display:flex;align-items:center;gap:8px;margin:0"><input id="selectAllDone" type="checkbox" style="width:18px;height:18px"> SELECIONAR TODOS OS FINALIZADOS</label><button type="button" class="danger" id="deleteSelectedDone">EXCLUIR SELECIONADOS</button></div>
 <div class="btns"><button type="button" class="danger" id="deleteAllDone">EXCLUIR TODOS OS SERVIÇOS FINALIZADOS</button></div>
 <p class="hint">Informe as duas datas para consultar um período. Para um único dia, coloque a mesma data nos dois campos.</p>
 <div class="historyStats"><span id="historyCount">0 entregas finalizadas</span></div>
@@ -78,6 +79,7 @@ let currentUser=null,liveChannel=null;
 const KEY="zess_entregas_solicitacoes_v1";
 let rows=[];try{const saved=JSON.parse(localStorage.getItem(KEY)||"[]");if(Array.isArray(saved))rows=saved}catch{}
 let editing=null,showHistory=false,filterStart="",filterEnd="";
+const selectedDoneIds=new Set();
 const fields=["data","loja","vendedor","local","objetivo","taxa"];
 const money=n=>Number(n||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
@@ -133,15 +135,19 @@ return fields.some(k=>String(x[k]??"").toLowerCase().includes(q));
 $("count").textContent=showHistory?"TOTAL: "+shown.length+" ENTREGA(S) FINALIZADA(S)":shown.length+" solicitação(ões) pendente(s)";
 $("historyCount").textContent=shown.length+" entrega(s) finalizada(s)";
 const list=$("list");list.innerHTML="";
+if(showHistory){const visibleIds=new Set(shown.map(x=>String(x.id)));$("selectAllDone").checked=shown.length>0&&shown.every(x=>selectedDoneIds.has(String(x.id)));$("selectAllDone").indeterminate=shown.some(x=>selectedDoneIds.has(String(x.id)))&&!$("selectAllDone").checked;$("selectAllDone").disabled=!shown.length;$("deleteSelectedDone").disabled=!shown.some(x=>selectedDoneIds.has(String(x.id)));}else{selectedDoneIds.clear()}
 if(!shown.length){list.innerHTML='<div class="empty">'+(showHistory?"Nenhuma solicitação finalizada neste período.":"Nenhuma solicitação pendente.")+'</div>';return}
 shown.forEach(x=>{
 const d=document.createElement("article");d.className="item";
 const status=x.executadoEm?'<p><b class="statusDone">SERVIÇO REALIZADO</b><br><span class="muted">Finalizado em: '+esc(x.executadoEm)+'</span></p>':'<p><b class="statusPending">SERVIÇO PENDENTE</b></p>';
 const confirmBtn=x.executadoEm?"":'<button data-confirm="'+esc(x.id)+'">SERVIÇO REALIZADO</button>';
-d.innerHTML='<strong>'+esc(x.data?x.data.split("-").reverse().join("/"):"")+' — '+esc(x.loja)+'</strong><p><b>Vendedor:</b> '+esc(x.vendedor)+'</p><p><b>Local:</b> '+esc(x.local)+'</p><p><b>Objetivo:</b> '+esc(x.objetivo)+'</p><p><b>Taxa de entrega:</b> '+money(x.taxa)+'</p>'+status+'<div class="actions">'+confirmBtn+'<button class="secondary" data-edit="'+esc(x.id)+'">EDITAR</button><button class="danger" data-del="'+esc(x.id)+'">EXCLUIR</button></div>';
+d.innerHTML=(showHistory?'<label style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><input type="checkbox" data-select-done="'+esc(x.id)+'" style="width:18px;height:18px" '+(selectedDoneIds.has(String(x.id))?"checked":"")+'> SELECIONAR PARA EXCLUIR</label>':'')+'<strong>'+esc(x.data?x.data.split("-").reverse().join("/"):"")+' — '+esc(x.loja)+'</strong><p><b>Vendedor:</b> '+esc(x.vendedor)+'</p><p><b>Local:</b> '+esc(x.local)+'</p><p><b>Objetivo:</b> '+esc(x.objetivo)+'</p><p><b>Taxa de entrega:</b> '+money(x.taxa)+'</p>'+status+'<div class="actions">'+confirmBtn+'<button class="secondary" data-edit="'+esc(x.id)+'">EDITAR</button><button class="danger" data-del="'+esc(x.id)+'">EXCLUIR</button></div>';
 list.appendChild(d);
 });
 }
+$("list").addEventListener("change",e=>{const t=e.target;if(t.dataset.selectDone){const id=String(t.dataset.selectDone);if(t.checked)selectedDoneIds.add(id);else selectedDoneIds.delete(id);render()}});
+$("selectAllDone").onchange=()=>{const q=$("search").value.toLowerCase().trim();const visible=rows.filter(x=>!!x.executadoEm&&(!filterStart||x.data>=filterStart)&&(!filterEnd||x.data<=filterEnd)&&fields.some(k=>String(x[k]??"").toLowerCase().includes(q)));visible.forEach(x=>{if($("selectAllDone").checked)selectedDoneIds.add(String(x.id));else selectedDoneIds.delete(String(x.id))});render()};
+$("deleteSelectedDone").onclick=async()=>{const ids=[...selectedDoneIds].filter(id=>rows.some(x=>String(x.id)===id&&!!x.executadoEm));if(!ids.length){alert("Selecione pelo menos um serviço finalizado.");return}if(!confirm("Deseja excluir "+ids.length+" serviço(s) finalizado(s) selecionado(s)? Esta ação não poderá ser desfeita."))return;if(currentUser){const {error}=await sb.from("zess_solicitacoes").delete().eq("user_id",currentUser.id).in("id",ids);if(error){alert("Erro ao excluir da nuvem: "+error.message);return}}const set=new Set(ids);rows=rows.filter(x=>!set.has(String(x.id)));ids.forEach(id=>selectedDoneIds.delete(id));localStorage.setItem(KEY,JSON.stringify(rows));render();alert(ids.length+" serviço(s) finalizado(s) excluído(s).")};
 $("list").addEventListener("click",async e=>{
 const target=e.target;
 if(target.dataset.confirm){const x=rows.find(a=>a.id===target.dataset.confirm);if(x&&!x.executadoEm){x.executadoEm=new Date().toLocaleString("pt-BR");persist()}return}
