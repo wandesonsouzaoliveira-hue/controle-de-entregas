@@ -32,6 +32,7 @@
 <div><label for="vendedor">VENDEDOR</label><input id="vendedor" placeholder="Nome do vendedor" required></div>
 
 <div class="full"><label for="local">LOCAL</label><select id="local" required><option value="">Selecione o local</option><option>Laboratório/Santa Isabel</option><option>Borges</option><option>Vila Mariana</option><option>Casa/Cliente</option></select></div>
+<div class="full"><label for="endereco">ENDEREÇO</label><input id="endereco" type="text" maxlength="250" placeholder="Rua, número, complemento, bairro e referência"></div>
 <div class="full"><label for="objetivo">OBJETIVO</label><select id="objetivo" required><option value="">Selecione o objetivo</option><option>Levar P/Montagem</option><option>Retirar/Montagem</option><option>Entregar/casa Cliente</option><option>Retirar/casa Cliente</option><option>Retirar/loja Borges</option><option>Entregar/Loja Borges</option></select></div>
 <div class="full"><label for="taxa">VALOR DA TAXA DE ENTREGA (R$)</label><input id="taxa" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 15,00" value="0"></div>
 </div>
@@ -84,15 +85,16 @@ const selectedDoneIds=new Set();
 const TRASH_KEY="zess_entregas_lixeira_v1";
 let trashRows=[];try{const savedTrash=JSON.parse(localStorage.getItem(TRASH_KEY)||"[]");if(Array.isArray(savedTrash))trashRows=savedTrash}catch{}
 function persistTrash(){localStorage.setItem(TRASH_KEY,JSON.stringify(trashRows));renderTrash()}
-const fields=["data","loja","vendedor","local","objetivo","taxa"];
+const fields=["data","loja","vendedor","local","endereco","objetivo","taxa"];
+const ADDRESS_MARK="\n[ENDERECO_ZESS]:";
 const money=n=>Number(n||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 
 function persist(){localStorage.setItem(KEY,JSON.stringify(rows));render();if(currentUser)syncRows().catch(err=>setStatus("Erro ao sincronizar: "+err.message,true))}
 function setStatus(message,error=false){$("connectionStatus").textContent=message;$("connectionStatus").style.color=error?"#a12c25":"#176b45"}
-function cloudRow(x){return {id:String(x.id||Date.now()),user_id:currentUser.id,data:x.data,loja:x.loja,vendedor:x.vendedor,local:x.local,objetivo:x.objetivo,taxa:Number(x.taxa||0),executado_em:x.executadoEm||null,criado_em:x.criadoEm||new Date().toISOString()}}
-function localRow(x){return {id:String(x.id),data:x.data,loja:x.loja,vendedor:x.vendedor,local:x.local,objetivo:x.objetivo,taxa:Number(x.taxa||0),executadoEm:x.executado_em||x.executadoEm||"",criadoEm:x.criado_em||x.criadoEm||""}}
+function cloudRow(x){return {id:String(x.id||Date.now()),user_id:currentUser.id,data:x.data,loja:x.loja,vendedor:x.vendedor,local:String(x.local||"")+(x.endereco?ADDRESS_MARK+String(x.endereco):""),objetivo:x.objetivo,taxa:Number(x.taxa||0),executado_em:x.executadoEm||null,criado_em:x.criadoEm||new Date().toISOString()}}
+function localRow(x){const raw=String(x.local||"");const split=raw.indexOf(ADDRESS_MARK);return {id:String(x.id),data:x.data,loja:x.loja,vendedor:x.vendedor,local:split>=0?raw.slice(0,split):raw,endereco:split>=0?raw.slice(split+ADDRESS_MARK.length):(x.endereco||""),objetivo:x.objetivo,taxa:Number(x.taxa||0),executadoEm:x.executado_em||x.executadoEm||"",criadoEm:x.criado_em||x.criadoEm||""}}
 async function syncRows(){if(!currentUser)return;const payload=rows.map(cloudRow);if(!payload.length)return;const {error}=await sb.from("zess_solicitacoes").upsert(payload,{onConflict:"id"});if(error)throw error}
 async function loadCloud(migrate=true){
  setStatus("Sincronizando solicitações com a nuvem...");
@@ -150,7 +152,7 @@ shown.forEach(x=>{
 const d=document.createElement("article");d.className="item";
 const status=x.executadoEm?'<p><b class="statusDone">SERVIÇO REALIZADO</b><br><span class="muted">Finalizado em: '+esc(x.executadoEm)+'</span></p>':'<p><b class="statusPending">SERVIÇO PENDENTE</b></p>';
 const confirmBtn=x.executadoEm?"":'<button data-confirm="'+esc(x.id)+'">SERVIÇO REALIZADO</button>';
-d.innerHTML=(showHistory?'<label style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><input type="checkbox" data-select-done="'+esc(x.id)+'" style="width:18px;height:18px" '+(selectedDoneIds.has(String(x.id))?"checked":"")+'> SELECIONAR PARA EXCLUIR</label>':'')+'<strong>'+esc(x.data?x.data.split("-").reverse().join("/"):"")+' — '+esc(x.loja)+'</strong><p><b>Vendedor:</b> '+esc(x.vendedor)+'</p><p><b>Local:</b> '+esc(x.local)+'</p><p><b>Objetivo:</b> '+esc(x.objetivo)+'</p><p><b>Taxa de entrega:</b> '+money(x.taxa)+'</p>'+status+'<div class="actions">'+confirmBtn+'<button class="secondary" data-edit="'+esc(x.id)+'">EDITAR</button><button class="danger" data-del="'+esc(x.id)+'">EXCLUIR</button></div>';
+d.innerHTML=(showHistory?'<label style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><input type="checkbox" data-select-done="'+esc(x.id)+'" style="width:18px;height:18px" '+(selectedDoneIds.has(String(x.id))?"checked":"")+'> SELECIONAR PARA EXCLUIR</label>':'')+'<strong>'+esc(x.data?x.data.split("-").reverse().join("/"):"")+' — '+esc(x.loja)+'</strong><p><b>Vendedor:</b> '+esc(x.vendedor)+'</p><p><b>Local:</b> '+esc(x.local)+'</p><p><b>Endereço:</b> '+esc(x.endereco||"-")+'</p><p><b>Objetivo:</b> '+esc(x.objetivo)+'</p><p><b>Taxa de entrega:</b> '+money(x.taxa)+'</p>'+status+'<div class="actions">'+confirmBtn+'<button class="secondary" data-edit="'+esc(x.id)+'">EDITAR</button><button class="danger" data-del="'+esc(x.id)+'">EXCLUIR</button></div>';
 list.appendChild(d);
 });
 }
@@ -198,7 +200,7 @@ function buildReport(){
  const period=start||end?(start?start.split("-").reverse().join("/"):"Início")+" até "+(end?end.split("-").reverse().join("/"):"Hoje"):"Todo o período";
  const lines=["📦 RELATÓRIO DE ENTREGAS","LOJA / UNIDADE: "+store,"PERÍODO: "+period,"","QUANTIDADE DE SOLICITAÇÕES: "+data.length,"TOTAL DAS TAXAS: "+money(total),"","DETALHAMENTO:"];
  if(!data.length)lines.push("Nenhuma solicitação encontrada para esta unidade/período.");
- data.forEach((x,i)=>lines.push("",(i+1)+". "+(x.data?x.data.split("-").reverse().join("/"):"Data não informada"),"Vendedor: "+(x.vendedor||"-"),"Local: "+(x.local||"-"),"Objetivo: "+(x.objetivo||"-"),"Taxa: "+money(x.taxa),"Status: "+(x.executadoEm?"Finalizado":"Pendente")));
+ data.forEach((x,i)=>lines.push("",(i+1)+". "+(x.data?x.data.split("-").reverse().join("/"):"Data não informada"),"Vendedor: "+(x.vendedor||"-"),"Local: "+(x.local||"-"),"Endereço: "+(x.endereco||"-"),"Objetivo: "+(x.objetivo||"-"),"Taxa: "+money(x.taxa),"Status: "+(x.executadoEm?"Finalizado":"Pendente")));
  currentReportText=lines.join("\n");
  currentReportRows=data;currentReportStore=store;currentReportPeriod=period;
  $("reportPreview").classList.remove("hidden");
