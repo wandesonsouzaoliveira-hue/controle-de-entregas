@@ -55,7 +55,8 @@
 <section class="panel">
 <h2>Solicitações cadastradas</h2>
 <div class="toolbar"><input id="search" placeholder="Pesquisar loja, vendedor, local ou objetivo"><span class="count" id="count">0</span></div>
-<div class="btns"><button type="button" id="historyBtn" class="secondary">HISTÓRICO DAS SOLICITAÇÕES FINALIZADAS</button></div>
+<div class="btns"><button type="button" id="historyBtn" class="secondary">HISTÓRICO DAS SOLICITAÇÕES FINALIZADAS</button><button type="button" id="trashBtn" class="secondary">🗑️ LIXEIRA <span id="trashCount">0</span></button></div>
+<div id="trashPanel" class="item hidden"><h3 style="margin:0 0 10px;color:#176b45">🗑️ Serviços excluídos</h3><p class="hint">Restaure um serviço para ele voltar à lista de solicitações. Se desejar, também pode excluí-lo permanentemente.</p><div id="trashList"></div></div>
 <div id="historyFilters" class="item hidden">
 <div class="grid"><div><label for="historyStart">DATA INICIAL</label><input id="historyStart" type="date"></div><div><label for="historyEnd">DATA FINAL</label><input id="historyEnd" type="date"></div></div>
 <div class="btns"><button type="button" id="applyHistoryFilter">FILTRAR</button><button type="button" class="secondary" id="clearHistoryFilter">LIMPAR FILTRO</button></div>
@@ -78,8 +79,11 @@ const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 let currentUser=null,liveChannel=null;
 const KEY="zess_entregas_solicitacoes_v1";
 let rows=[];try{const saved=JSON.parse(localStorage.getItem(KEY)||"[]");if(Array.isArray(saved))rows=saved}catch{}
-let editing=null,showHistory=false,filterStart="",filterEnd="";
+let editing=null,showHistory=false,showTrash=false,filterStart="",filterEnd="";
 const selectedDoneIds=new Set();
+const TRASH_KEY="zess_entregas_lixeira_v1";
+let trashRows=[];try{const savedTrash=JSON.parse(localStorage.getItem(TRASH_KEY)||"[]");if(Array.isArray(savedTrash))trashRows=savedTrash}catch{}
+function persistTrash(){localStorage.setItem(TRASH_KEY,JSON.stringify(trashRows));renderTrash()}
 const fields=["data","loja","vendedor","local","objetivo","taxa"];
 const money=n=>Number(n||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
@@ -122,6 +126,11 @@ $("form").addEventListener("submit",e=>{e.preventDefault();const obj={};fields.f
 $("cancelBtn").onclick=reset;
 function render(){
 const dateTotal=$("filtroDataTotal").value;
+$("trashCount").textContent=trashRows.length;
+$("trashPanel").classList.toggle("hidden",!showTrash);
+$("historyFilters").classList.toggle("hidden",!showHistory||showTrash);
+if(showTrash){$("historyBtn").textContent="VOLTAR ÀS SOLICITAÇÕES";$("list").innerHTML='<div class="empty">Abra a lixeira acima para restaurar serviços excluídos.</div>';$("count").textContent="LIXEIRA: "+trashRows.length;renderTrash();return}
+
 $("totalTaxas").textContent=money(rows.filter(x=>x.data===dateTotal).reduce((s,x)=>s+Number(x.taxa||0),0));
 const q=$("search").value.toLowerCase().trim();
 $("historyFilters").classList.toggle("hidden",!showHistory);
@@ -145,20 +154,40 @@ d.innerHTML=(showHistory?'<label style="display:flex;align-items:center;gap:8px;
 list.appendChild(d);
 });
 }
+function renderTrash(){
+const target=$("trashList");if(!target)return;target.innerHTML="";
+if(!trashRows.length){target.innerHTML='<div class="empty">A lixeira está vazia.</div>';return}
+trashRows.slice().sort((a,b)=>String(b.excluidoEm||"").localeCompare(String(a.excluidoEm||""))).forEach(x=>{
+const card=document.createElement("article");card.className="item";
+card.innerHTML='<strong>'+esc(x.data?x.data.split("-").reverse().join("/"):"")+' — '+esc(x.loja)+'</strong><p><b>Vendedor:</b> '+esc(x.vendedor)+'</p><p><b>Local:</b> '+esc(x.local)+'</p><p><b>Objetivo:</b> '+esc(x.objetivo)+'</p><p><b>Taxa:</b> '+money(x.taxa)+'</p><p class="muted">Excluído em: '+esc(x.excluidoEm||"-")+'</p><div class="actions"><button data-restore="'+esc(x.id)+'">RESTAURAR</button><button class="danger" data-trash-delete="'+esc(x.id)+'">EXCLUIR PERMANENTEMENTE</button></div>';
+target.appendChild(card);
+});
+}
+$("trashList").addEventListener("click",async e=>{
+const restore=e.target.dataset.restore,del=e.target.dataset.trashDelete;
+if(restore){
+ const x=trashRows.find(a=>String(a.id)===String(restore));if(!x)return;
+ const restored={...x};delete restored.excluidoEm;
+ if(currentUser){const {error}=await sb.from("zess_solicitacoes").upsert(cloudRow(restored),{onConflict:"id"});if(error){alert("Erro ao restaurar na nuvem: "+error.message);return}}
+ rows.unshift(restored);trashRows=trashRows.filter(a=>String(a.id)!==String(restore));localStorage.setItem(KEY,JSON.stringify(rows));persistTrash();render();alert("Serviço restaurado com sucesso!");return;
+}
+if(del){if(!confirm("Excluir permanentemente este serviço? Não será possível restaurá-lo."))return;trashRows=trashRows.filter(a=>String(a.id)!==String(del));persistTrash();alert("Serviço excluído permanentemente.")}
+});
+$("trashBtn").onclick=()=>{showTrash=!showTrash;if(showTrash){showHistory=false;selectedDoneIds.clear()}$("search").value="";render()};
 $("list").addEventListener("change",e=>{const t=e.target;if(t.dataset.selectDone){const id=String(t.dataset.selectDone);if(t.checked)selectedDoneIds.add(id);else selectedDoneIds.delete(id);render()}});
 $("selectAllDone").onchange=()=>{const q=$("search").value.toLowerCase().trim();const visible=rows.filter(x=>!!x.executadoEm&&(!filterStart||x.data>=filterStart)&&(!filterEnd||x.data<=filterEnd)&&fields.some(k=>String(x[k]??"").toLowerCase().includes(q)));visible.forEach(x=>{if($("selectAllDone").checked)selectedDoneIds.add(String(x.id));else selectedDoneIds.delete(String(x.id))});render()};
-$("deleteSelectedDone").onclick=async()=>{const ids=[...selectedDoneIds].filter(id=>rows.some(x=>String(x.id)===id&&!!x.executadoEm));if(!ids.length){alert("Selecione pelo menos um serviço finalizado.");return}if(!confirm("Deseja excluir "+ids.length+" serviço(s) finalizado(s) selecionado(s)? Esta ação não poderá ser desfeita."))return;if(currentUser){const {error}=await sb.from("zess_solicitacoes").delete().eq("user_id",currentUser.id).in("id",ids);if(error){alert("Erro ao excluir da nuvem: "+error.message);return}}const set=new Set(ids);rows=rows.filter(x=>!set.has(String(x.id)));ids.forEach(id=>selectedDoneIds.delete(id));localStorage.setItem(KEY,JSON.stringify(rows));render();alert(ids.length+" serviço(s) finalizado(s) excluído(s).")};
+$("deleteSelectedDone").onclick=async()=>{const ids=[...selectedDoneIds].filter(id=>rows.some(x=>String(x.id)===id&&!!x.executadoEm));if(!ids.length){alert("Selecione pelo menos um serviço finalizado.");return}if(!confirm("Mover "+ids.length+" serviço(s) finalizado(s) para a lixeira? Será possível restaurá-los."))return;const chosen=rows.filter(x=>ids.includes(String(x.id)));trashRows.unshift(...chosen.map(x=>({...x,excluidoEm:new Date().toLocaleString("pt-BR")})));persistTrash();if(currentUser){const {error}=await sb.from("zess_solicitacoes").delete().eq("user_id",currentUser.id).in("id",ids);if(error){trashRows=trashRows.filter(x=>!ids.includes(String(x.id)));persistTrash();alert("Erro ao mover para a lixeira na nuvem: "+error.message);return}}const set=new Set(ids);rows=rows.filter(x=>!set.has(String(x.id)));ids.forEach(id=>selectedDoneIds.delete(id));localStorage.setItem(KEY,JSON.stringify(rows));render();alert(ids.length+" serviço(s) movido(s) para a lixeira.")};
 $("list").addEventListener("click",async e=>{
 const target=e.target;
 if(target.dataset.confirm){const x=rows.find(a=>a.id===target.dataset.confirm);if(x&&!x.executadoEm){x.executadoEm=new Date().toLocaleString("pt-BR");persist()}return}
-if(target.dataset.del){const id=target.dataset.del;if(confirm("Deseja excluir esta solicitação?")){rows=rows.filter(x=>x.id!==id);localStorage.setItem(KEY,JSON.stringify(rows));render();if(currentUser){const {error}=await sb.from("zess_solicitacoes").delete().eq("id",id);if(error){alert("Erro ao excluir da nuvem: "+error.message);return}}if(editing===id)reset()}return}
+if(target.dataset.del){const id=target.dataset.del;const x=rows.find(a=>String(a.id)===String(id));if(x&&confirm("Mover esta solicitação para a lixeira? Você poderá restaurá-la depois.")){trashRows.unshift({...x,excluidoEm:new Date().toLocaleString("pt-BR")});persistTrash();if(currentUser){const {error}=await sb.from("zess_solicitacoes").delete().eq("user_id",currentUser.id).eq("id",id);if(error){trashRows=trashRows.filter(a=>String(a.id)!==String(id));persistTrash();alert("Erro ao mover para a lixeira na nuvem: "+error.message);return}}rows=rows.filter(a=>String(a.id)!==String(id));localStorage.setItem(KEY,JSON.stringify(rows));render();if(editing===id)reset()}return}
 if(target.dataset.edit){const x=rows.find(a=>a.id===target.dataset.edit);if(!x)return;fields.forEach(k=>$(k).value=x[k]??"");editing=x.id;$("formTitle").textContent="Editar solicitação";$("saveBtn").textContent="ATUALIZAR SOLICITAÇÃO";$("cancelBtn").classList.remove("hidden");window.scrollTo({top:0,behavior:"smooth"})}
 });
 $("filtroDataTotal").value=today();$("data").value=today();$("filtroDataTotal").onchange=render;
-$("historyBtn").onclick=()=>{showHistory=!showHistory;$("search").value="";if(!showHistory){filterStart="";filterEnd=""}render()};
+$("historyBtn").onclick=()=>{showHistory=!showHistory;showTrash=false;$("search").value="";if(!showHistory){filterStart="";filterEnd=""}render()};
 $("applyHistoryFilter").onclick=()=>{const a=$("historyStart").value,b=$("historyEnd").value;if(a&&b&&b<a){alert("A data final não pode ser anterior à data inicial.");return}if((a&&!b)||(!a&&b)){alert("Informe a data inicial e a data final. Para um único dia, use a mesma data nos dois campos.");return}filterStart=a;filterEnd=b;render()};
 $("clearHistoryFilter").onclick=()=>{$("historyStart").value="";$("historyEnd").value="";filterStart="";filterEnd="";render()};
-$("deleteAllDone").onclick=async()=>{const done=rows.filter(x=>!!x.executadoEm);if(!done.length){alert("Não há serviços finalizados para excluir.");return}if(!confirm("ATENÇÃO: deseja excluir permanentemente TODOS os "+done.length+" serviços finalizados? Esta ação não poderá ser desfeita."))return;if(!confirm("Confirma novamente a exclusão de todos os serviços finalizados?"))return;if(currentUser){const {error}=await sb.from("zess_solicitacoes").delete().eq("user_id",currentUser.id).not("executado_em","is",null);if(error){alert("Erro ao excluir da nuvem: "+error.message);return}}const ids=new Set(done.map(x=>String(x.id)));rows=rows.filter(x=>!ids.has(String(x.id)));localStorage.setItem(KEY,JSON.stringify(rows));render();alert(done.length+" serviço(s) finalizado(s) excluído(s).")};
+$("deleteAllDone").onclick=async()=>{const done=rows.filter(x=>!!x.executadoEm);if(!done.length){alert("Não há serviços finalizados para excluir.");return}if(!confirm("Mover TODOS os "+done.length+" serviços finalizados para a lixeira? Será possível restaurá-los."))return;const ids=new Set(done.map(x=>String(x.id)));trashRows.unshift(...done.map(x=>({...x,excluidoEm:new Date().toLocaleString("pt-BR")})));persistTrash();if(currentUser){const {error}=await sb.from("zess_solicitacoes").delete().eq("user_id",currentUser.id).not("executado_em","is",null);if(error){trashRows=trashRows.filter(x=>!ids.has(String(x.id)));persistTrash();alert("Erro ao mover para a lixeira na nuvem: "+error.message);return}}rows=rows.filter(x=>!ids.has(String(x.id)));localStorage.setItem(KEY,JSON.stringify(rows));render();alert(done.length+" serviço(s) movido(s) para a lixeira.")};
 let currentReportText="",currentReportRows=[],currentReportStore="",currentReportPeriod="";
 function buildReport(){
  const store=$("reportStore").value,start=$("reportStart").value,end=$("reportEnd").value;
