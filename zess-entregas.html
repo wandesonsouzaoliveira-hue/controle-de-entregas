@@ -59,6 +59,7 @@
 <div id="historyFilters" class="item hidden">
 <div class="grid"><div><label for="historyStart">DATA INICIAL</label><input id="historyStart" type="date"></div><div><label for="historyEnd">DATA FINAL</label><input id="historyEnd" type="date"></div></div>
 <div class="btns"><button type="button" id="applyHistoryFilter">FILTRAR</button><button type="button" class="secondary" id="clearHistoryFilter">LIMPAR FILTRO</button></div>
+<div class="btns"><button type="button" class="danger" id="deleteAllDone">EXCLUIR TODOS OS SERVIÇOS FINALIZADOS</button></div>
 <p class="hint">Informe as duas datas para consultar um período. Para um único dia, coloque a mesma data nos dois campos.</p>
 <div class="historyStats"><span id="historyCount">0 entregas finalizadas</span></div>
 </div>
@@ -151,6 +152,7 @@ $("filtroDataTotal").value=today();$("data").value=today();$("filtroDataTotal").
 $("historyBtn").onclick=()=>{showHistory=!showHistory;$("search").value="";if(!showHistory){filterStart="";filterEnd=""}render()};
 $("applyHistoryFilter").onclick=()=>{const a=$("historyStart").value,b=$("historyEnd").value;if(a&&b&&b<a){alert("A data final não pode ser anterior à data inicial.");return}if((a&&!b)||(!a&&b)){alert("Informe a data inicial e a data final. Para um único dia, use a mesma data nos dois campos.");return}filterStart=a;filterEnd=b;render()};
 $("clearHistoryFilter").onclick=()=>{$("historyStart").value="";$("historyEnd").value="";filterStart="";filterEnd="";render()};
+$("deleteAllDone").onclick=async()=>{const done=rows.filter(x=>!!x.executadoEm);if(!done.length){alert("Não há serviços finalizados para excluir.");return}if(!confirm("ATENÇÃO: deseja excluir permanentemente TODOS os "+done.length+" serviços finalizados? Esta ação não poderá ser desfeita."))return;if(!confirm("Confirma novamente a exclusão de todos os serviços finalizados?"))return;if(currentUser){const {error}=await sb.from("zess_solicitacoes").delete().eq("user_id",currentUser.id).not("executado_em","is",null);if(error){alert("Erro ao excluir da nuvem: "+error.message);return}}const ids=new Set(done.map(x=>String(x.id)));rows=rows.filter(x=>!ids.has(String(x.id)));localStorage.setItem(KEY,JSON.stringify(rows));render();alert(done.length+" serviço(s) finalizado(s) excluído(s).")};
 let currentReportText="",currentReportRows=[],currentReportStore="",currentReportPeriod="";
 function buildReport(){
  const store=$("reportStore").value,start=$("reportStart").value,end=$("reportEnd").value;
