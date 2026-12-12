@@ -15,7 +15,7 @@
 <header class="top"><h1>📦 CONTROLE DE ENTREGAS</h1><p>ZESS VILA MARIANA / BORGES LAGOAS</p></header>
 
 <section id="authPanel" class="panel"><h2>Acessar Controle de Entregas ZESS</h2><p class="hint">Use a mesma conta de e-mail e senha nos aparelhos para consultar os mesmos registros.</p><div class="grid"><div class="full"><label for="authEmail">E-MAIL</label><input id="authEmail" type="email" autocomplete="email" required></div><div class="full"><label for="authPassword">SENHA</label><input id="authPassword" type="password" autocomplete="current-password" minlength="6" required></div></div><div class="btns"><button type="button" id="loginBtn">ENTRAR</button><button type="button" class="secondary" id="signupBtn">CRIAR CONTA</button></div><p id="authMessage" class="hint"></p></section><div id="connectionStatus" class="hint">Aguardando acesso.</div><main id="app" class="hidden">
-<div class="btns" style="justify-content:flex-end;margin-top:0"><button type="button" class="danger" id="logoutBtn">SAIR</button></div>
+<div class="btns" style="justify-content:flex-end;align-items:center;margin-top:0"><span class="hint" style="margin:0">E-mail conectado: <strong id="currentEmail">—</strong></span><button type="button" class="danger" id="logoutBtn">SAIR</button></div>
 <section class="panel totalbox">
 <h2 style="margin-bottom:10px">TOTAL DAS TAXAS DE ENTREGA</h2>
 <label for="filtroDataTotal">FILTRAR POR DATA</label>
@@ -115,7 +115,7 @@ async function refreshAuth(){
  const {data:{session},error}=await sb.auth.getSession();if(error)throw error;
  currentUser=session?.user||null;
  $("authPanel").classList.toggle("hidden",!!currentUser);$("app").classList.toggle("hidden",!currentUser);
- $("logoutBtn").classList.toggle("hidden",!currentUser);
+ $("logoutBtn").classList.toggle("hidden",!currentUser);$("currentEmail").textContent=currentUser?.email||"—";
  if(currentUser){try{await loadCloud(true);await startRealtime()}catch(err){setStatus("Falha ao carregar a nuvem: "+err.message,true)}}
  else{if(liveChannel){await sb.removeChannel(liveChannel);liveChannel=null}setStatus("Entre com seu e-mail e senha para sincronizar.")}
 }
