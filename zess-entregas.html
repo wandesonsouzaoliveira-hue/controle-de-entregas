@@ -14,7 +14,7 @@
 <body>
 <header class="top"><h1>📦 CONTROLE DE ENTREGAS</h1><p>ZESS VILA MARIANA / BORGES LAGOAS</p></header>
 
-<section id="authPanel" class="panel"><h2>Acessar Controle de Entregas ZESS</h2><p class="hint">Use a mesma conta de e-mail e senha nos aparelhos para consultar os mesmos registros.</p><div class="grid"><div class="full"><label for="authEmail">E-MAIL</label><input id="authEmail" type="email" autocomplete="email" required></div><div class="full"><label for="authPassword">SENHA</label><input id="authPassword" type="password" autocomplete="current-password" minlength="6" required></div></div><div class="btns"><button type="button" id="loginBtn">ENTRAR</button><button type="button" class="secondary" id="signupBtn">CRIAR CONTA</button></div><p id="authMessage" class="hint"></p></section><div id="connectionStatus" class="hint">Aguardando acesso.</div><main id="app" class="hidden">
+<section id="authPanel" class="panel"><h2>Acessar Controle de Entregas ZESS</h2><p class="hint">Use a mesma conta de e-mail e senha nos aparelhos para consultar os mesmos registros.</p><div class="grid"><div class="full"><label for="authEmail">E-MAIL</label><input id="authEmail" type="email" autocomplete="email" required></div><div class="full"><label for="authPassword">SENHA</label><input id="authPassword" type="password" autocomplete="current-password" minlength="6" required></div></div><label for="keepConnected" style="display:flex;align-items:center;gap:9px;margin:12px 0 4px;color:#176b45"><input id="keepConnected" type="checkbox" style="width:19px;height:19px;margin:0" checked> MANTER CONECTADO NESTE DISPOSITIVO</label><p class="hint">Desmarque para manter o acesso somente enquanto a sessão do navegador estiver aberta.</p><div class="btns"><button type="button" id="loginBtn">ENTRAR</button><button type="button" class="secondary" id="signupBtn">CRIAR CONTA</button></div><p id="authMessage" class="hint"></p></section><div id="connectionStatus" class="hint">Aguardando acesso.</div><main id="app" class="hidden">
 <div class="btns" style="justify-content:flex-end;align-items:center;margin-top:0"><span class="hint" style="margin:0">E-mail conectado: <strong id="currentEmail">—</strong></span><button type="button" class="danger" id="logoutBtn">SAIR</button></div>
 <section class="panel totalbox">
 <h2 style="margin-bottom:10px">TOTAL DAS TAXAS DE ENTREGA</h2>
@@ -77,7 +77,25 @@
 const $=id=>document.getElementById(id);
 const SUPABASE_URL="https://vomorcjqwqbutcweuwov.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_NbjxeTRyI-rpQ4BA59KUug_U8VV63cg";
-const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const KEEP_CONNECTED_KEY="zess_keep_connected_v1";
+let keepConnected=localStorage.getItem(KEEP_CONNECTED_KEY)!=="false";
+$("keepConnected").checked=keepConnected;
+const AUTH_STORAGE_KEY="sb-vomorcjqwqbutcweuwov-auth-token";
+const authStorage={
+ getItem:key=>(keepConnected?localStorage:sessionStorage).getItem(key),
+ setItem:(key,value)=>(keepConnected?localStorage:sessionStorage).setItem(key,value),
+ removeItem:key=>{localStorage.removeItem(key);sessionStorage.removeItem(key)}
+};
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{storage:authStorage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+$("keepConnected").addEventListener("change",()=>{
+ const next=$("keepConnected").checked;
+ const from=next?sessionStorage:localStorage,to=next?localStorage:sessionStorage;
+ const saved=from.getItem(AUTH_STORAGE_KEY);
+ if(saved)to.setItem(AUTH_STORAGE_KEY,saved);
+ from.removeItem(AUTH_STORAGE_KEY);
+ keepConnected=next;
+ localStorage.setItem(KEEP_CONNECTED_KEY,String(next));
+});
 let currentUser=null,liveChannel=null;
 const KEY="zess_entregas_solicitacoes_v1";
 let rows=[];try{const saved=JSON.parse(localStorage.getItem(KEY)||"[]");if(Array.isArray(saved))rows=saved}catch{}
