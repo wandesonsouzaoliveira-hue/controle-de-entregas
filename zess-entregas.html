@@ -266,7 +266,7 @@ $("printReport").onclick=openFormattedReport;
 $("search").oninput=render;
 $("exportBtn").onclick=()=>{const payload={app:"Controle de Entregas Zess Vila Mariana / Borges Lagoas",version:1,exportedAt:new Date().toISOString(),records:rows};const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="backup-controle-entregas-zess.json";a.click();URL.revokeObjectURL(url)};
 $("importFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());const imported=Array.isArray(data)?data:data.records;if(!Array.isArray(imported)||!imported.every(x=>x&&x.data&&x.loja&&x.vendedor))throw Error();if(confirm("Importar "+imported.length+" solicitações? Os registros atuais serão substituídos.")){rows=imported;persist();alert("Backup importado com sucesso!")}}catch{alert("Arquivo de backup inválido para este aplicativo.")}e.target.value=""};
-if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./zess-entregas-sw.js").catch(()=>{}));
+if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./zess-entregas-sw.js",{updateViaCache:"none"}).then(reg=>reg.update()).catch(()=>{}));
 render();refreshAuth().catch(e=>setStatus("Erro de acesso: "+e.message,true));
 </script>
 </body></html>
