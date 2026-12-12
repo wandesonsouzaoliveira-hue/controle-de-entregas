@@ -18,10 +18,9 @@
 <div class="btns" style="justify-content:flex-end;align-items:center;margin-top:0"><span class="hint" style="margin:0">E-mail conectado: <strong id="currentEmail">—</strong></span><button type="button" class="danger" id="logoutBtn">SAIR</button></div>
 <section class="panel totalbox">
 <h2 style="margin-bottom:10px">TOTAL DAS TAXAS DE ENTREGA</h2>
-<label for="filtroDataTotal">FILTRAR POR DATA</label>
-<input id="filtroDataTotal" type="date" style="max-width:270px">
+<div class="grid"><div><label for="filtroDataTotalInicio">DATA INICIAL</label><input id="filtroDataTotalInicio" type="date"></div><div><label for="filtroDataTotalFim">DATA FINAL</label><input id="filtroDataTotalFim" type="date"></div></div>
 <div class="totalnumber" id="totalTaxas">R$ 0,00</div>
-<p class="hint">Soma das taxas das solicitações da data selecionada.</p>
+<p class="hint" id="totalTaxasPeriodo">Soma das taxas no período selecionado. Deixe as datas em branco para somar todo o período.</p>
 </section>
 
 <section class="panel">
@@ -147,13 +146,13 @@ function reset(){ $("form").reset();$("taxa").value="0";$("data").value=today();
 $("form").addEventListener("submit",e=>{e.preventDefault();const obj={};fields.forEach(k=>obj[k]=$(k).value.trim());obj.taxa=Number(obj.taxa||0);if(!Number.isFinite(obj.taxa)||obj.taxa<0){alert("Informe uma taxa válida.");return}if(editing===null)rows.unshift({...obj,id:String(Date.now()),criadoEm:new Date().toISOString()});else rows=rows.map(x=>x.id===editing?{...x,...obj}:x);persist();reset()});
 $("cancelBtn").onclick=reset;
 function render(){
-const dateTotal=$("filtroDataTotal").value;
+const startTotal=$("filtroDataTotalInicio").value,endTotal=$("filtroDataTotalFim").value;
 $("trashCount").textContent=trashRows.length;
 $("trashPanel").classList.toggle("hidden",!showTrash);
 $("historyFilters").classList.toggle("hidden",!showHistory||showTrash);
 if(showTrash){$("historyBtn").textContent="VOLTAR ÀS SOLICITAÇÕES";$("list").innerHTML='<div class="empty">Abra a lixeira acima para restaurar serviços excluídos.</div>';$("count").textContent="LIXEIRA: "+trashRows.length;renderTrash();return}
 
-$("totalTaxas").textContent=money(rows.filter(x=>x.data===dateTotal).reduce((s,x)=>s+Number(x.taxa||0),0));
+const totalPeriodo=rows.filter(x=>(!startTotal||x.data>=startTotal)&&(!endTotal||x.data<=endTotal)).reduce((s,x)=>s+Number(x.taxa||0),0);$("totalTaxas").textContent=money(totalPeriodo);$("totalTaxasPeriodo").textContent=startTotal||endTotal?"Total das taxas entre "+(startTotal?startTotal.split("-").reverse().join("/"):"o início") +" e "+(endTotal?endTotal.split("-").reverse().join("/"):"hoje")+".":"Soma das taxas de todo o período.";
 const q=$("search").value.toLowerCase().trim();
 $("historyFilters").classList.toggle("hidden",!showHistory);
 $("historyBtn").textContent=showHistory?"VOLTAR ÀS SOLICITAÇÕES PENDENTES":"HISTÓRICO DAS SOLICITAÇÕES FINALIZADAS";
@@ -205,7 +204,7 @@ if(target.dataset.confirm){const x=rows.find(a=>a.id===target.dataset.confirm);i
 if(target.dataset.del){const id=target.dataset.del;const x=rows.find(a=>String(a.id)===String(id));if(x&&confirm("Mover esta solicitação para a lixeira? Você poderá restaurá-la depois.")){trashRows.unshift({...x,excluidoEm:new Date().toLocaleString("pt-BR")});persistTrash();if(currentUser){const {error}=await sb.from("zess_solicitacoes").delete().eq("user_id",currentUser.id).eq("id",id);if(error){trashRows=trashRows.filter(a=>String(a.id)!==String(id));persistTrash();alert("Erro ao mover para a lixeira na nuvem: "+error.message);return}}rows=rows.filter(a=>String(a.id)!==String(id));localStorage.setItem(KEY,JSON.stringify(rows));render();if(editing===id)reset()}return}
 if(target.dataset.edit){const x=rows.find(a=>a.id===target.dataset.edit);if(!x)return;fields.forEach(k=>$(k).value=x[k]??"");editing=x.id;$("formTitle").textContent="Editar solicitação";$("saveBtn").textContent="ATUALIZAR SOLICITAÇÃO";$("cancelBtn").classList.remove("hidden");window.scrollTo({top:0,behavior:"smooth"})}
 });
-$("filtroDataTotal").value=today();$("data").value=today();$("filtroDataTotal").onchange=render;
+$("data").value=today();$("filtroDataTotalInicio").onchange=()=>{const a=$("filtroDataTotalInicio").value,b=$("filtroDataTotalFim").value;if(a&&b&&b<a){alert("A data final não pode ser anterior à data inicial.");$("filtroDataTotalInicio").value="";return}render()};$("filtroDataTotalFim").onchange=()=>{const a=$("filtroDataTotalInicio").value,b=$("filtroDataTotalFim").value;if(a&&b&&b<a){alert("A data final não pode ser anterior à data inicial.");$("filtroDataTotalFim").value="";return}render()};
 $("historyBtn").onclick=()=>{showHistory=!showHistory;showTrash=false;$("search").value="";if(!showHistory){filterStart="";filterEnd=""}render()};
 $("applyHistoryFilter").onclick=()=>{const a=$("historyStart").value,b=$("historyEnd").value;if(a&&b&&b<a){alert("A data final não pode ser anterior à data inicial.");return}if((a&&!b)||(!a&&b)){alert("Informe a data inicial e a data final. Para um único dia, use a mesma data nos dois campos.");return}filterStart=a;filterEnd=b;render()};
 $("clearHistoryFilter").onclick=()=>{$("historyStart").value="";$("historyEnd").value="";filterStart="";filterEnd="";render()};
