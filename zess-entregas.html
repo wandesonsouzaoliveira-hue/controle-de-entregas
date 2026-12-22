@@ -143,7 +143,7 @@ async function loadCloud(migrate=true){
   if(missing.length){const {data:all,error:readErr}=await sb.from("zess_solicitacoes").select("*").order("data",{ascending:false});if(readErr)throw readErr;rows=(all||[]).map(localRow)}
   else if(cloud&&cloud.length){rows=cloud.map(localRow)}
   localStorage.setItem(KEY,JSON.stringify(rows));
- }else{rows=(cloud||[]).map(localRow);localStorage.setItem(KEY,JSON.stringify(rows))}
+ }else{const cloudRows=(cloud||[]).map(localRow);const cloudIds=new Set(cloudRows.map(x=>String(x.id)));const localOnly=rows.filter(x=>!cloudIds.has(String(x.id)));rows=[...cloudRows,...localOnly];try{localStorage.setItem(KEY,JSON.stringify(rows))}catch(err){setStatus("Nuvem carregada. O armazenamento local está cheio; os registros existentes não foram apagados.",true)}}
  render();setStatus("● Conectado — solicitações e histórico sincronizados pela internet.");
 }
 let authFlowBusy=false;
