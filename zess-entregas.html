@@ -82,8 +82,14 @@ let keepConnected=localStorage.getItem(KEEP_CONNECTED_KEY)!=="false";
 $("keepConnected").checked=keepConnected;
 const AUTH_STORAGE_KEY="sb-vomorcjqwqbutcweuwov-auth-token";
 const authStorage={
- getItem:key=>(keepConnected?localStorage:sessionStorage).getItem(key),
- setItem:(key,value)=>(keepConnected?localStorage:sessionStorage).setItem(key,value),
+ getItem:key=>localStorage.getItem(key)??sessionStorage.getItem(key),
+ setItem:(key,value)=>{
+  if(keepConnected){
+   try{localStorage.setItem(key,value);sessionStorage.removeItem(key);return}
+   catch(err){if(err?.name!=="QuotaExceededError"&&err?.name!=="NS_ERROR_DOM_QUOTA_REACHED")throw err}
+  }
+  sessionStorage.setItem(key,value);
+ },
  removeItem:key=>{localStorage.removeItem(key);sessionStorage.removeItem(key)}
 };
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{storage:authStorage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
