@@ -81,16 +81,27 @@ const KEEP_CONNECTED_KEY="zess_keep_connected_v1";
 let keepConnected=localStorage.getItem(KEEP_CONNECTED_KEY)!=="false";
 $("keepConnected").checked=keepConnected;
 const AUTH_STORAGE_KEY="sb-vomorcjqwqbutcweuwov-auth-token";
+const authMemory=new Map();
 const authStorage={
- getItem:key=>localStorage.getItem(key)??sessionStorage.getItem(key),
+ getItem:key=>{
+  try{const value=localStorage.getItem(key);if(value!==null)return value}catch{}
+  try{const value=sessionStorage.getItem(key);if(value!==null)return value}catch{}
+  return authMemory.get(key)??null;
+ },
  setItem:(key,value)=>{
   if(keepConnected){
-   try{localStorage.setItem(key,value);sessionStorage.removeItem(key);return}
-   catch(err){if(err?.name!=="QuotaExceededError"&&err?.name!=="NS_ERROR_DOM_QUOTA_REACHED")throw err}
+   try{localStorage.setItem(key,value);try{sessionStorage.removeItem(key)}catch{}authMemory.delete(key);return}catch{}
   }
-  sessionStorage.setItem(key,value);
+  try{sessionStorage.setItem(key,value);authMemory.delete(key);return}catch{}
+  // Último recurso: mantém a sessão apenas enquanto esta página estiver aberta.
+  // Não apaga nem altera os registros locais de entregas.
+  authMemory.set(key,value);
  },
- removeItem:key=>{localStorage.removeItem(key);sessionStorage.removeItem(key)}
+ removeItem:key=>{
+  try{localStorage.removeItem(key)}catch{}
+  try{sessionStorage.removeItem(key)}catch{}
+  authMemory.delete(key);
+ }
 };
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{storage:authStorage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 $("keepConnected").addEventListener("change",()=>{
