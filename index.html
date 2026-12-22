@@ -44,7 +44,32 @@ form.entry{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:
 <script>
 const SUPABASE_URL="https://vomorcjqwqbutcweuwov.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_NbjxeTRyI-rpQ4BA59KUug_U8VV63cg";
-const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+// Armazenamento de autenticação com fallback: alguns celulares ficam sem espaço
+// no localStorage por causa de outros aplicativos hospedados no mesmo domínio.
+const authStorage={
+ getItem(key){
+  try{const temporary=sessionStorage.getItem(key);if(temporary!==null)return temporary;}catch(e){}
+  try{return localStorage.getItem(key);}catch(e){return null;}
+ },
+ setItem(key,value){
+  try{
+   localStorage.setItem(key,value);
+   try{sessionStorage.removeItem(key);}catch(e){}
+   return;
+  }catch(error){
+   // Remove somente a chave de autenticação deste app e tenta novamente.
+   try{localStorage.removeItem(key);localStorage.setItem(key,value);return;}catch(e){}
+  }
+  try{sessionStorage.setItem(key,value);}catch(error){
+   throw new Error("O celular está sem espaço para salvar a sessão. Libere espaço do navegador e tente novamente.");
+  }
+ },
+ removeItem(key){
+  try{localStorage.removeItem(key);}catch(e){}
+  try{sessionStorage.removeItem(key);}catch(e){}
+ }
+};
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{storage:authStorage}});
 let records=[],liveChannel=null;const $=id=>document.getElementById(id);
 let valuesAreHidden=false;
 $("backupJson").addEventListener("click",()=>{
