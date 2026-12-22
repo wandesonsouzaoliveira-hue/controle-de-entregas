@@ -1,4 +1,4 @@
-const CACHE="zess-entregas-pwa-v19";
+const CACHE="zess-entregas-pwa-v20";
 const FILES=["./zess-entregas.html","./zess-entregas-manifest.json","./zess-entregas-icon.svg"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith("zess-entregas-pwa-")&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
