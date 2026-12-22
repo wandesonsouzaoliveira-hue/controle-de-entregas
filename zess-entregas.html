@@ -161,6 +161,9 @@ async function refreshAuth(){
  if(!currentUser){
   if(liveChannel){await sb.removeChannel(liveChannel);liveChannel=null}
   setStatus("Entre com seu e-mail e senha para sincronizar.");
+ }else{
+  try{await loadCloud(false);await startRealtime()}
+  catch(err){setStatus("Acesso mantido. Não foi possível atualizar a nuvem: "+err.message,true)}
  }
 }
 async function startRealtime(){
