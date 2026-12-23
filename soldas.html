@@ -68,7 +68,62 @@ button{border:0;border-radius:8px;padding:11px 15px;font-weight:700;cursor:point
 <script>
 const SUPABASE_URL='https://vomorcjqwqbutcweuwov.supabase.co';
 const SUPABASE_KEY='sb_publishable_NbjxeTRyI-rpQ4BA59KUug_U8VV63cg';
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const AUTH_DB_NAME='controle-soldas-auth';
+const AUTH_STORE_NAME='sessions';
+const AUTH_STORAGE_KEY='sb-vomorcjqwqbutcweuwov-auth-token';
+function openAuthDb(){
+  return new Promise((resolve,reject)=>{
+    const request=indexedDB.open(AUTH_DB_NAME,1);
+    request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains(AUTH_STORE_NAME))request.result.createObjectStore(AUTH_STORE_NAME)};
+    request.onsuccess=()=>resolve(request.result);
+    request.onerror=()=>reject(request.error||new Error('Não foi possível abrir o armazenamento seguro do acesso.'));
+  });
+}
+const authStorage={
+  async getItem(key){
+    try{
+      const database=await openAuthDb();
+      const value=await new Promise((resolve,reject)=>{
+        const request=database.transaction(AUTH_STORE_NAME,'readonly').objectStore(AUTH_STORE_NAME).get(key);
+        request.onsuccess=()=>resolve(request.result??null);
+        request.onerror=()=>reject(request.error);
+      });
+      database.close();
+      if(value!==null)return value;
+    }catch(error){console.warn('Armazenamento local do acesso indisponível:',error)}
+    try{
+      const legacy=localStorage.getItem(key);
+      if(legacy!==null){await this.setItem(key,legacy);try{localStorage.removeItem(key)}catch(_){}}
+      return legacy;
+    }catch(_){return null}
+  },
+  async setItem(key,value){
+    const database=await openAuthDb();
+    await new Promise((resolve,reject)=>{
+      const transaction=database.transaction(AUTH_STORE_NAME,'readwrite');
+      transaction.objectStore(AUTH_STORE_NAME).put(value,key);
+      transaction.oncomplete=resolve;
+      transaction.onerror=()=>reject(transaction.error);
+      transaction.onabort=()=>reject(transaction.error||new Error('Falha ao salvar a sessão.'));
+    });
+    database.close();
+  },
+  async removeItem(key){
+    try{
+      const database=await openAuthDb();
+      await new Promise((resolve,reject)=>{
+        const transaction=database.transaction(AUTH_STORE_NAME,'readwrite');
+        transaction.objectStore(AUTH_STORE_NAME).delete(key);
+        transaction.oncomplete=resolve;
+        transaction.onerror=()=>reject(transaction.error);
+        transaction.onabort=()=>reject(transaction.error);
+      });
+      database.close();
+    }catch(error){console.warn('Não foi possível limpar a sessão do armazenamento local:',error)}
+    try{localStorage.removeItem(key)}catch(_){}
+  }
+};
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storage:authStorage,storageKey:AUTH_STORAGE_KEY,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 let records=[];let notesByService={};let currentNoteServiceId=null;
 const $=id=>document.getElementById(id);
 const money=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -92,7 +147,7 @@ window.deleteRecord=async id=>{if(!confirm('Deseja realmente excluir este servi�
 window.baixarPagamentoLaboratorio=async id=>{const r=records.find(x=>x.id===id);if(!r||!confirm('Confirmar pagamento ao laboratório? A data de hoje será registrada automaticamente.'))return;const hoje=new Date();const dataPagamento=new Date(hoje.getTime()-hoje.getTimezoneOffset()*60000).toISOString().slice(0,10);const {error}=await db.from('consertos_solda').update({pagamento_laboratorio:'PAGO',data_pagamento_laboratorio:dataPagamento}).eq('id',id);if(error){alert('Não foi possível baixar o pagamento ao laboratório: '+error.message);return}await load();alert('Pagamento ao laboratório baixado! Data: '+dateBR(dataPagamento))};
 window.baixarPagamento=async id=>{const r=records.find(x=>x.id===id);if(!r||!confirm('Confirmar baixa do pagamento deste serviço? A data de hoje será registrada automaticamente.'))return;const hoje=new Date();const dataPagamento=new Date(hoje.getTime()-hoje.getTimezoneOffset()*60000).toISOString().slice(0,10);const {error}=await db.from('consertos_solda').update({pagamento:'PAGO',data_pagamento:dataPagamento}).eq('id',id);if(error){alert('Não foi possível baixar o pagamento: '+error.message);return}await load();alert('Pagamento baixado com sucesso! Data: '+dateBR(dataPagamento))}
 function atualizarLucroPreview(){$('lucroPreview').textContent=money(Number($('valor').value||0)-Number($('valor_laboratorio').value||0))}$('valor').addEventListener('input',atualizarLucroPreview);$('valor_laboratorio').addEventListener('input',atualizarLucroPreview);$('serviceForm').addEventListener('submit',async e=>{e.preventDefault();const payload={data:$('data').value,loja:$('loja').value.trim(),vendedor:$('vendedor').value.trim(),descricao:$('descricao').value.trim(),valor:Number($('valor').value),previsao:$('previsao').value,local:$('local').value.trim(),pagamento:$('pagamento').value,valor_laboratorio:Number($('valor_laboratorio').value||0),pagamento_laboratorio:$('pagamento_laboratorio').value};const id=$('editId').value;let serviceId=id;let error=null;if(id){const result=await db.from('consertos_solda').update(payload).eq('id',id);error=result.error}else{const result=await db.from('consertos_solda').insert(payload).select('id').single();error=result.error;serviceId=result.data?.id}if(error){message('formMsg','Não foi possível salvar: '+error.message);return}clearForm();message('formMsg','Serviço salvo com sucesso.');await load()});
-$('loginBtn').onclick=async()=>{const {data,error}=await db.auth.signInWithPassword({email:$('email').value,password:$('password').value});message('loginMsg',error?error.message:'Acesso realizado.');if(!error){if(!$('keepConnected').checked){for(const key of Object.keys(localStorage)){if(key.startsWith('sb-')&&key.endsWith('-auth-token'))localStorage.removeItem(key)}}showApp(true,data.user?.email||$('email').value);await load()}};
+$('loginBtn').onclick=async()=>{const {data,error}=await db.auth.signInWithPassword({email:$('email').value,password:$('password').value});message('loginMsg',error?error.message:'Acesso realizado.');if(!error){if(!$('keepConnected').checked){await authStorage.removeItem(AUTH_STORAGE_KEY)}showApp(true,data.user?.email||$('email').value);await load()}};
 $('signupBtn').onclick=async()=>{const {error}=await db.auth.signUp({email:$('email').value,password:$('password').value});message('loginMsg',error?error.message:'Cadastro solicitado. Verifique seu e-mail se a confirmação estiver ativada.')};
 $('forgotPasswordBtn').onclick=async()=>{const email=$('email').value.trim();if(!email){message('loginMsg','Digite seu e-mail para receber o link de recuperação.');$('email').focus();return}const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+window.location.pathname});message('loginMsg',error?'Não foi possível enviar o e-mail: '+error.message:'Enviamos um link para redefinir sua senha. Confira sua caixa de entrada e o spam.')};
 $('saveNewPasswordBtn').onclick=async()=>{const password=$('newPassword').value;if(password.length<6){message('recoveryMsg','A nova senha deve ter pelo menos 6 caracteres.');return}const {error}=await db.auth.updateUser({password});message('recoveryMsg',error?'Não foi possível atualizar a senha: '+error.message:'Senha atualizada com sucesso. Você já pode entrar com a nova senha.');if(!error){$('newPassword').value='';$('recoveryPanel').classList.add('hidden');showApp(true);await load()}};
